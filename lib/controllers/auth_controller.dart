@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/user_model.dart';
 import '../repositories/user_repository.dart';
 import '../services/auth_service.dart';
@@ -33,12 +34,16 @@ class AuthController extends ChangeNotifier {
   Future<void> signUp(String fullName, String email, String password) async {
     if (!Validators.isUniversityEmail(email)) {
       throw AppException(
-          'Only ${Validators.universityDomain} emails can register');
+        'Only ${Validators.universityDomain} emails can register',
+      );
     }
     _setLoading(true);
     try {
       final user = await _authService.createAccount(
-          fullName.trim(), email.trim(), password);
+        fullName.trim(),
+        email.trim(),
+        password,
+      );
       await _authService.sendVerificationEmail(user);
       await _authService.signOut();
     } finally {

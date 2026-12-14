@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/validators.dart';
@@ -69,9 +70,8 @@ class _SignupScreenState extends State<SignupScreen> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -134,7 +134,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     icon: Icons.lock_outline,
                     isPassword: true,
                     validator: (value) => Validators.confirmPassword(
-                        value, _passwordController.text),
+                      value,
+                      _passwordController.text,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   // Redraws when the controller's isLoading changes

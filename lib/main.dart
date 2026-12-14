@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+
 import 'firebase_options.dart';
 import 'models/user_model.dart';
 import 'services/notification_service.dart';
@@ -44,13 +45,12 @@ class CampusDecodedApp extends StatelessWidget {
         '/signup': (context) => const SignupScreen(),
         // The Login screen passes the typed email as an argument
         '/forgot-password': (context) => ForgotPasswordScreen(
-              initialEmail:
-                  ModalRoute.of(context)?.settings.arguments as String?,
-            ),
+          initialEmail: ModalRoute.of(context)?.settings.arguments as String?,
+        ),
         // Login / Splash send the logged-in user as the argument
         '/home': (context) => HomeScreen(
-              user: ModalRoute.of(context)!.settings.arguments as UserModel,
-            ),
+          user: ModalRoute.of(context)!.settings.arguments as UserModel,
+        ),
       },
     );
   }

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../controllers/home_controller.dart';
 import '../../models/post_model.dart';
 import '../../models/user_model.dart';
@@ -56,8 +58,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // Push notifications: shown as a SnackBar while the app is open
-    _notificationSubscription =
-        _controller.notificationTexts.listen(_showMessage);
+    _notificationSubscription = _controller.notificationTexts.listen(
+      _showMessage,
+    );
     try {
       await _controller.setupNotifications();
     } catch (e) {
@@ -115,8 +118,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete',
-                  style: TextStyle(color: AppColors.error)),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: AppColors.error),
+              ),
             ),
           ],
         );
@@ -220,8 +225,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: GestureDetector(
                 onTap: () => _controller.selectFilter(i),
                 child: Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     color: _controller.filterIndex == i
                         ? AppColors.primary
@@ -324,8 +331,11 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.surfaceContainer,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.local_cafe_outlined,
-                size: 20, color: AppColors.primary),
+            child: const Icon(
+              Icons.local_cafe_outlined,
+              size: 20,
+              color: AppColors.primary,
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -343,9 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => setState(() => _currentIndex = 2),
             icon: const Icon(Icons.add_circle_outline, size: 16),
             label: const Text('Write a Post'),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(160, 40),
-            ),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(160, 40)),
           ),
         ],
       ),
@@ -391,16 +399,21 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const Spacer(),
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFE1EBE1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.school_outlined,
-                        size: 13, color: AppColors.primary),
+                    const Icon(
+                      Icons.school_outlined,
+                      size: 13,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '${_controller.posts.length} posts',

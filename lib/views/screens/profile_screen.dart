@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../controllers/profile_controller.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
@@ -108,15 +109,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             child: Column(
               children: [
-                _infoRow(Icons.badge_outlined, 'Anonymous ID', user.anonymousId),
+                _infoRow(
+                  Icons.badge_outlined,
+                  'Anonymous ID',
+                  user.anonymousId,
+                ),
                 const Divider(height: 1, color: AppColors.border),
                 _infoRow(Icons.email_outlined, 'Email', user.email),
                 const Divider(height: 1, color: AppColors.border),
                 // Redraws when ProfileController has loaded the count
                 ListenableBuilder(
                   listenable: _controller,
-                  builder: (context, _) => _infoRow(Icons.edit_note,
-                      'Posts written', '${_controller.postCount}'),
+                  builder: (context, _) => _infoRow(
+                    Icons.edit_note,
+                    'Posts written',
+                    '${_controller.postCount}',
+                  ),
                 ),
               ],
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/user_model.dart';
 import '../repositories/post_repository.dart';
 import '../utils/app_exception.dart';

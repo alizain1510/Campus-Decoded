@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../utils/app_exception.dart';
 
 // Talks to Firebase Authentication. It only wraps Firebase calls and turns
@@ -15,7 +16,10 @@ class AuthService {
 
   // Creates the account and saves the user's name on it
   Future<User> createAccount(
-      String fullName, String email, String password) async {
+    String fullName,
+    String email,
+    String password,
+  ) async {
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
         email: email,

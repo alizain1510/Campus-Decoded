@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/post_model.dart';
 import '../../utils/app_colors.dart';
 
@@ -62,8 +63,11 @@ class PostCard extends StatelessWidget {
               CircleAvatar(
                 radius: 14,
                 backgroundColor: _avatarColor(),
-                child: const Icon(Icons.person,
-                    size: 16, color: AppColors.primary),
+                child: const Icon(
+                  Icons.person,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -93,8 +97,7 @@ class PostCard extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainer,
                   borderRadius: BorderRadius.circular(6),
@@ -102,8 +105,11 @@ class PostCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.visibility_off_outlined,
-                        size: 12, color: AppColors.primary),
+                    const Icon(
+                      Icons.visibility_off_outlined,
+                      size: 12,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       isMine ? 'You' : 'Anonymous',
@@ -119,8 +125,11 @@ class PostCard extends StatelessWidget {
               // Edit / Delete menu: ONLY for my own posts
               if (isMine)
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_horiz,
-                      size: 20, color: AppColors.textGrey),
+                  icon: const Icon(
+                    Icons.more_horiz,
+                    size: 20,
+                    color: AppColors.textGrey,
+                  ),
                   padding: EdgeInsets.zero,
                   onSelected: (value) {
                     if (value == 'edit') onEdit?.call();
@@ -131,8 +140,11 @@ class PostCard extends StatelessWidget {
                       value: 'edit',
                       child: Row(
                         children: [
-                          Icon(Icons.edit_outlined,
-                              size: 18, color: AppColors.primary),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
                           SizedBox(width: 10),
                           Text('Edit'),
                         ],
@@ -142,11 +154,16 @@ class PostCard extends StatelessWidget {
                       value: 'delete',
                       child: Row(
                         children: [
-                          Icon(Icons.delete_outline,
-                              size: 18, color: AppColors.error),
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: AppColors.error,
+                          ),
                           SizedBox(width: 10),
-                          Text('Delete',
-                              style: TextStyle(color: AppColors.error)),
+                          Text(
+                            'Delete',
+                            style: TextStyle(color: AppColors.error),
+                          ),
                         ],
                       ),
                     ),

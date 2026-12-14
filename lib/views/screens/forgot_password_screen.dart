@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/validators.dart';
@@ -49,15 +50,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       setState(() => _linkSent = true);
       if (isResend) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Reset link sent again')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Reset link sent again')));
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -136,8 +136,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget _buildSentView() {
     return Column(
       children: [
-        const Icon(Icons.mark_email_read_outlined,
-            size: 72, color: AppColors.primary),
+        const Icon(
+          Icons.mark_email_read_outlined,
+          size: 72,
+          color: AppColors.primary,
+        ),
         const SizedBox(height: 16),
         const Text(
           'Check Your Email',

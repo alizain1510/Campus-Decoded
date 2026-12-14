@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../controllers/create_post_controller.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
@@ -46,9 +47,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       widget.onPosted();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not publish: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not publish: $e')));
     }
   }
 
@@ -69,8 +69,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.visibility_off_outlined,
-                      color: AppColors.primary),
+                  const Icon(
+                    Icons.visibility_off_outlined,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

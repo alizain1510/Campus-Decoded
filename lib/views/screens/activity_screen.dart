@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../utils/app_colors.dart';
 
 // Activity tab: nothing to show yet, so it only displays an empty message.
