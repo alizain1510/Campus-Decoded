@@ -55,6 +55,11 @@ class SeedRepository {
         });
       }
 
+      // Sample ratings go in their own batch: the ratings rule only lets a
+      // student write their OWN rating, so in a new Firebase project these
+      // userId 'sample' ratings are refused. The rest is still uploaded.
+      final ratingsBatch = _db.batch();
+
       // Sample ratings for teachers
       const teacherRatings = {
         1: [5.0, 4.5, 4.0, 5.0],
@@ -65,11 +70,14 @@ class SeedRepository {
       };
       teacherRatings.forEach((teacherNo, list) {
         for (int j = 0; j < list.length; j++) {
-          batch.set(_db.collection('ratings').doc('rating_t${teacherNo}_$j'), {
-            'userId': 'sample',
-            'teacherId': 'teacher_$teacherNo',
-            'rating': list[j],
-          });
+          ratingsBatch.set(
+            _db.collection('ratings').doc('rating_t${teacherNo}_$j'),
+            {
+              'userId': 'sample',
+              'teacherId': 'teacher_$teacherNo',
+              'rating': list[j],
+            },
+          );
         }
       });
 
@@ -87,11 +95,14 @@ class SeedRepository {
       };
       courseRatings.forEach((courseNo, list) {
         for (int j = 0; j < list.length; j++) {
-          batch.set(_db.collection('ratings').doc('rating_c${courseNo}_$j'), {
-            'userId': 'sample',
-            'courseId': 'course_$courseNo',
-            'rating': list[j],
-          });
+          ratingsBatch.set(
+            _db.collection('ratings').doc('rating_c${courseNo}_$j'),
+            {
+              'userId': 'sample',
+              'courseId': 'course_$courseNo',
+              'rating': list[j],
+            },
+          );
         }
       });
 
@@ -129,6 +140,11 @@ class SeedRepository {
       }
 
       await batch.commit();
+      try {
+        await ratingsBatch.commit();
+      } catch (e) {
+        debugPrint('Sample ratings not uploaded (not allowed by rules): $e');
+      }
     } catch (e) {
       debugPrint('Seeding failed: $e');
     }

@@ -5,20 +5,25 @@ import '../models/course_model.dart';
 import '../models/post_model.dart';
 import '../repositories/explore_repository.dart';
 import '../repositories/post_repository.dart';
+import '../repositories/rating_repository.dart';
 import '../utils/rating_utils.dart';
 
 // Business logic for the Course profile: loads every offering of one course
 // (one per teacher), the teachers' names and the ratings.
 class CourseProfileController extends ChangeNotifier {
   final String courseName;
+  final String userId; // the logged-in student (for their own ratings)
 
-  CourseProfileController(this.courseName);
+  CourseProfileController(this.courseName, {required this.userId});
 
   final ExploreRepository _repository = ExploreRepository.instance;
 
   CourseGroupModel? course;
   List<double> ratings = []; // every rating of every offering
   List<PostModel> posts = []; // posts tagged with this one, newest first
+
+  // My stars for each teacher's section (courseId -> stars), if I rated it
+  Map<String, int> myRatings = {};
   bool isLoading = true;
   String? errorMessage;
 
@@ -65,6 +70,7 @@ class CourseProfileController extends ChangeNotifier {
 
       ratings = ratingsByCourse.values.expand((list) => list).toList();
       posts = await PostRepository.instance.getPostsAboutCourse(courseName);
+      await _loadMyRatings(offerings);
       course = CourseGroupModel(
         name: courseName,
         offerings: offerings,
@@ -97,4 +103,38 @@ class CourseProfileController extends ChangeNotifier {
 
   // How many ratings have 5, 4, 3, 2 and 1 stars (index 0 = 5 stars)
   List<int> get starCounts => countStars(ratings);
+
+  // ---------------- MY RATINGS ----------------
+
+  // One read per section (a course has only a few teachers)
+  Future<void> _loadMyRatings(List<CourseModel> offerings) async {
+    final stars = await Future.wait(
+      offerings.map((o) => RatingRepository.instance.getMyRating(userId, o.id)),
+    );
+    myRatings = {
+      for (int i = 0; i < offerings.length; i++)
+        if (stars[i] != null) offerings[i].id: stars[i]!,
+    };
+  }
+
+  bool isSavingRating = false;
+
+  // courseId: the section (one teacher's course document) I am rating.
+  // stars null removes my rating. Reloads the page afterwards.
+  Future<void> saveMyRating(String courseId, int? stars) async {
+    isSavingRating = true;
+    notifyListeners();
+    try {
+      final repository = RatingRepository.instance;
+      if (stars == null) {
+        await repository.deleteMyRating(userId, courseId);
+      } else {
+        await repository.rateCourse(userId, courseId, stars);
+      }
+      await load();
+    } finally {
+      isSavingRating = false;
+      notifyListeners();
+    }
+  }
 }

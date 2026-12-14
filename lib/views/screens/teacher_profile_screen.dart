@@ -11,7 +11,9 @@ import '../../utils/app_theme.dart';
 import '../../utils/rating_utils.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
+import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
+import '../widgets/rating_sheet.dart';
 import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
 import 'course_profile_screen.dart';
@@ -47,7 +49,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = TeacherProfileController(widget.teacherId);
+    _controller = TeacherProfileController(
+      widget.teacherId,
+      userId: widget.user.id,
+    );
     _controller.load();
   }
 
@@ -86,6 +91,45 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
         ),
       ),
     );
+  }
+
+  // Opens the stars sheet; saves, changes or removes my rating
+  Future<void> _rate() async {
+    final result = await showModalBottomSheet<RatingResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => RatingSheet(
+        title: 'Rate ${widget.teacherName}',
+        targets: [
+          RatingTarget(
+            id: widget.teacherId,
+            title: widget.teacherName,
+            myRating: _controller.myRating,
+          ),
+        ],
+      ),
+    );
+    if (result == null || !mounted) return; // sheet closed
+
+    try {
+      await _controller.saveMyRating(result.stars);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.stars == null ? 'Rating removed' : 'Rating saved',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save rating: $e')));
+    }
   }
 
   // Create Post with this teacher already tagged; the posts list is
@@ -411,20 +455,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   // ---------------- BUTTON ----------------
 
   Widget _buildAskButton() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: ElevatedButton.icon(
-          onPressed: _askQuestion,
-          icon: const Icon(Icons.lock_outline, size: 20),
-          label: Text(
-            'Ask an Anonymous Question about ${widget.teacherName}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
+    final myRating = _controller.myRating;
+    return ProfileActionBar(
+      rateLabel: myRating == null ? 'Rate' : 'You: $myRating★',
+      onRate: _controller.isSavingRating ? null : _rate,
+      onAsk: _askQuestion,
     );
   }
 }

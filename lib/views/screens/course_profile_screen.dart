@@ -12,7 +12,9 @@ import '../../utils/app_theme.dart';
 import '../../utils/rating_utils.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
+import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
+import '../widgets/rating_sheet.dart';
 import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
 import 'create_post_screen.dart';
@@ -47,7 +49,10 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = CourseProfileController(widget.courseName);
+    _controller = CourseProfileController(
+      widget.courseName,
+      userId: widget.user.id,
+    );
     _controller.load();
   }
 
@@ -87,6 +92,51 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
         ),
       ),
     );
+  }
+
+  // Opens the stars sheet: the student picks the teacher they took the
+  // course with (if there are several), then gives 1 to 5 stars
+  Future<void> _rate() async {
+    final offerings = _controller.course?.offerings ?? const <CourseModel>[];
+    if (offerings.isEmpty) return;
+    final result = await showModalBottomSheet<RatingResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => RatingSheet(
+        title: 'Rate ${widget.courseName}',
+        pickLabel: 'Which teacher did you take it with?',
+        targets: [
+          for (final offering in offerings)
+            RatingTarget(
+              id: offering.id,
+              title: offering.teacherName,
+              subtitle: offering.typeLabel,
+              myRating: _controller.myRatings[offering.id],
+            ),
+        ],
+      ),
+    );
+    if (result == null || !mounted) return; // sheet closed
+
+    try {
+      await _controller.saveMyRating(result.targetId, result.stars);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.stars == null ? 'Rating removed' : 'Rating saved',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save rating: $e')));
+    }
   }
 
   // Create Post with this course already tagged; the posts list is
@@ -357,6 +407,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
         ? 'No ratings yet'
         : '${offering.avgRating.toStringAsFixed(1)} · '
               '${ratingsText(offering.ratingCount)}';
+    final myStars = _controller.myRatings[offering.id];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -450,6 +501,18 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
                     ),
                   ],
                 ),
+                // My own rating of this teacher's section
+                if (myStars != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'You rated $myStars★',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -486,20 +549,10 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
   // ---------------- BUTTON ----------------
 
   Widget _buildAskButton() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: ElevatedButton.icon(
-          onPressed: _askQuestion,
-          icon: const Icon(Icons.lock_outline, size: 20),
-          label: Text(
-            'Ask an Anonymous Question about ${widget.courseName}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
+    return ProfileActionBar(
+      rateLabel: 'Rate',
+      onRate: _controller.isSavingRating ? null : _rate,
+      onAsk: _askQuestion,
     );
   }
 }

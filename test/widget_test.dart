@@ -9,6 +9,8 @@ import 'package:campus_decoded/models/vote_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
 import 'package:campus_decoded/views/widgets/comment_tile.dart';
+import 'package:campus_decoded/views/widgets/profile_action_bar.dart';
+import 'package:campus_decoded/views/widgets/rating_sheet.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
 import 'package:campus_decoded/views/widgets/vote_bar.dart';
 import 'package:flutter/material.dart';
@@ -385,6 +387,109 @@ void main() {
                 votes: const VoteSummary(agreeCount: 1234, disagreeCount: 1234),
                 onVote: (_) {},
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
+  });
+
+  group('RatingSheet', () {
+    // Opens the sheet from a button and remembers what it returns
+    Future<RatingResult? Function()> openSheet(
+      WidgetTester tester,
+      List<RatingTarget> targets,
+    ) async {
+      RatingResult? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async {
+                result = await showModalBottomSheet<RatingResult>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => RatingSheet(
+                    title: 'Rate',
+                    pickLabel: 'Which teacher?',
+                    targets: targets,
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      return () => result;
+    }
+
+    testWidgets('save is disabled until a star is tapped', (tester) async {
+      final result = await openSheet(tester, [
+        const RatingTarget(id: 't1', title: 'Dr. Ali'),
+      ]);
+      await tester.pump();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final save = find.widgetWithText(ElevatedButton, 'Save Rating');
+      expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
+
+      await tester.tap(find.byTooltip('4 stars'));
+      await tester.pump();
+      expect(find.text('Very good'), findsOneWidget);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final saved = result();
+      expect(saved?.targetId, 't1');
+      expect(saved?.stars, 4);
+    });
+
+    testWidgets('a course with several teachers asks which one first', (
+      tester,
+    ) async {
+      final result = await openSheet(tester, [
+        const RatingTarget(id: 'c1', title: 'Dr. Ali'),
+        const RatingTarget(id: 'c2', title: 'Ms. Sara', myRating: 3),
+      ]);
+      await tester.pump();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('1 star'), findsNothing); // no stars yet
+      await tester.tap(find.text('Ms. Sara'));
+      await tester.pump();
+      expect(find.text('Update Rating'), findsOneWidget); // she rated before
+
+      await tester.tap(find.text('Remove my rating'));
+      await tester.pumpAndSettle();
+      final removed = result();
+      expect(removed?.targetId, 'c2');
+      expect(removed?.stars, isNull);
+    });
+  });
+
+  testWidgets('the profile buttons fit on a 360px screen with big text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Scaffold(
+            bottomNavigationBar: ProfileActionBar(
+              rateLabel: 'You: 5★',
+              onRate: () {},
+              onAsk: () {},
             ),
           ),
         ),
