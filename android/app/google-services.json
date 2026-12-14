@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "851417671003",
+    "project_id": "campus-decoded",
+    "storage_bucket": "campus-decoded.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:851417671003:android:6dc63f4559467bca4d267e",
+        "android_client_info": {
+          "package_name": "com.example.campus_decoded"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkmgR7yaoxLOaT7PmonzJ1tUoiGaVwgi0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

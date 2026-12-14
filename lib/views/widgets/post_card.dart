@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import '../../models/post_model.dart';
+import '../../utils/app_colors.dart';
+
+// One post in the home feed. Shows ONLY the anonymous ID.
+// If the post belongs to the logged-in user, a menu with Edit / Delete appears.
+class PostCard extends StatelessWidget {
+  final PostModel post;
+  final bool isMine;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+
+  const PostCard({
+    super.key,
+    required this.post,
+    this.isMine = false,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  // Turns the saved date into text like "5 min ago"
+  String _timeAgo(String isoDate) {
+    final difference = DateTime.now().difference(DateTime.parse(isoDate));
+    if (difference.inMinutes < 1) return 'Just now';
+    if (difference.inMinutes < 60) return '${difference.inMinutes} min ago';
+    if (difference.inHours < 24) return '${difference.inHours}h ago';
+    return '${difference.inDays}d ago';
+  }
+
+  // Each post gets one of three avatar colors (based on its id)
+  Color _avatarColor() {
+    const colors = [
+      Color(0xFFE6F1E7), // light green
+      Color(0xFFFFDBCF), // light orange
+      Color(0xFFDBE5DC), // grey green
+    ];
+    return colors[post.id.hashCode.abs() % colors.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000), // very soft shadow
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: avatar, anonymous ID, dot, time, pill, menu
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: _avatarColor(),
+                child: const Icon(Icons.person,
+                    size: 16, color: AppColors.primary),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  post.anonymousId,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: 4,
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFC0C9C3),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _timeAgo(post.createdAt),
+                style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+              ),
+              const Spacer(),
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.visibility_off_outlined,
+                        size: 12, color: AppColors.primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      isMine ? 'You' : 'Anonymous',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Edit / Delete menu: ONLY for my own posts
+              if (isMine)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_horiz,
+                      size: 20, color: AppColors.textGrey),
+                  padding: EdgeInsets.zero,
+                  onSelected: (value) {
+                    if (value == 'edit') onEdit?.call();
+                    if (value == 'delete') onDelete?.call();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined,
+                              size: 18, color: AppColors.primary),
+                          SizedBox(width: 10),
+                          Text('Edit'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline,
+                              size: 18, color: AppColors.error),
+                          SizedBox(width: 10),
+                          Text('Delete',
+                              style: TextStyle(color: AppColors.error)),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox(width: 8),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Post text
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              post.content,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: AppColors.textDark,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
