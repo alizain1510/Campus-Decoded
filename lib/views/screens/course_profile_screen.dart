@@ -8,6 +8,7 @@ import '../../models/post_tag_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/error_text.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/rating_utils.dart';
 import '../widgets/error_retry.dart';
@@ -134,8 +135,9 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save rating: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save rating. ${errorText(e)}')),
+      );
     }
   }
 

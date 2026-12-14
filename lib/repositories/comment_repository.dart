@@ -22,6 +22,13 @@ class CommentRepository {
     return snapshot.docs.map((doc) => CommentModel.fromDoc(doc)).toList();
   }
 
+  // How many comments and replies the post has (for the feed's chip).
+  // count() reads no documents, so it is cheap even for long discussions.
+  Future<int> getCommentCount(String postId) async {
+    final result = await _comments(postId).count().get();
+    return result.count ?? 0;
+  }
+
   // parentId: null for a comment, the top-level comment's id for a reply
   Future<void> addComment({
     required String postId,

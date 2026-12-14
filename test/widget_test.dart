@@ -9,6 +9,7 @@ import 'package:campus_decoded/models/vote_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
 import 'package:campus_decoded/views/widgets/comment_tile.dart';
+import 'package:campus_decoded/views/widgets/feed_actions.dart';
 import 'package:campus_decoded/views/widgets/profile_action_bar.dart';
 import 'package:campus_decoded/views/widgets/rating_sheet.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
@@ -496,5 +497,49 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull); // no overflow error
+  });
+
+  testWidgets('feed buttons send agree / disagree and fit with big text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final tapped = <String>[];
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Scaffold(
+            // feed padding (20 + 20) + post card padding (16 + 8)
+            body: Padding(
+              padding: const EdgeInsets.fromLTRB(36, 0, 28, 0),
+              child: FeedActions(
+                votes: const VoteSummary(
+                  agreeCount: 1234,
+                  disagreeCount: 567,
+                  myVote: VoteSummary.agree,
+                ),
+                onVote: tapped.add,
+                commentCount: 9999,
+                onComments: () => opened++,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
+
+    await tester.tap(find.byIcon(Icons.thumb_up)); // filled: my vote
+    await tester.tap(find.byIcon(Icons.thumb_down_outlined));
+    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    expect(tapped, [VoteSummary.agree, VoteSummary.disagree]);
+    expect(opened, 1);
   });
 }

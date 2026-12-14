@@ -5,6 +5,7 @@ import '../../models/comment_model.dart';
 import '../../models/post_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/error_text.dart';
 import '../../utils/validators.dart';
 import '../widgets/comment_tile.dart';
 import '../widgets/error_retry.dart';
@@ -72,7 +73,7 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       _focusNode.unfocus();
     } catch (e) {
       if (!mounted) return;
-      _showMessage(e.toString());
+      _showMessage(errorText(e));
     }
   }
 
@@ -114,7 +115,7 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       _showMessage('Comment deleted');
     } catch (e) {
       if (!mounted) return;
-      _showMessage('Could not delete: $e');
+      _showMessage('Could not delete. ${errorText(e)}');
     }
   }
 
@@ -124,7 +125,7 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       await _controller.votePost(value);
     } catch (e) {
       if (!mounted) return;
-      _showMessage('Could not save your vote: $e');
+      _showMessage('Could not save your vote. ${errorText(e)}');
     }
   }
 
@@ -133,7 +134,7 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       await _controller.voteComment(comment, value);
     } catch (e) {
       if (!mounted) return;
-      _showMessage('Could not save your vote: $e');
+      _showMessage('Could not save your vote. ${errorText(e)}');
     }
   }
 

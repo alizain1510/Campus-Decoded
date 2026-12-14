@@ -2,9 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../models/post_model.dart';
 import '../models/user_model.dart';
+import '../models/vote_model.dart';
+import '../repositories/comment_repository.dart';
 import '../repositories/post_repository.dart';
 import '../repositories/seed_repository.dart';
 import '../repositories/user_repository.dart';
+import '../repositories/vote_repository.dart';
 import '../services/notification_service.dart';
 import '../utils/app_exception.dart';
 
@@ -99,5 +102,58 @@ class HomeController extends ChangeNotifier {
     if (!isMine(post)) throw AppException('You can only delete your own posts');
     await _postRepository.deletePost(post.id);
     await loadPosts();
+  }
+
+  // ---------------- AGREE / DISAGREE & COMMENT COUNTS ----------------
+
+  Map<String, VoteSummary> _postVotes = {}; // postId -> votes
+  Map<String, int> _commentCounts = {}; // postId -> number of comments
+  final Set<String> _savingVotes = {}; // posts whose vote is being saved
+
+  // null until loaded (the card then shows no vote buttons yet)
+  VoteSummary? votesOf(PostModel post) => _postVotes[post.id];
+  int? commentCountOf(PostModel post) => _commentCounts[post.id];
+  bool isSavingVote(PostModel post) => _savingVotes.contains(post.id);
+
+  // Reads the votes and the comment count of every post in the feed,
+  // all at the same time. Throws if Firestore refuses or is unreachable.
+  Future<void> loadVotesAndCounts() async {
+    final ids = posts.map((p) => p.id).toList();
+    final votes = await Future.wait(
+      ids.map(VoteRepository.instance.getPostVotes),
+    );
+    final counts = await Future.wait(
+      ids.map(CommentRepository.instance.getCommentCount),
+    );
+    _postVotes = {
+      for (int i = 0; i < ids.length; i++)
+        ids[i]: VoteSummary.fromVotes(votes[i], user.id),
+    };
+    _commentCounts = {for (int i = 0; i < ids.length; i++) ids[i]: counts[i]};
+    notifyListeners();
+  }
+
+  // value: VoteSummary.agree or VoteSummary.disagree. Tapping my vote
+  // again removes it. The count changes at once and goes back on error.
+  Future<void> votePost(PostModel post, String value) async {
+    if (isSavingVote(post)) return; // ignore double taps
+    final before = votesOf(post) ?? const VoteSummary();
+    final after = before.tap(value);
+    _postVotes[post.id] = after;
+    _savingVotes.add(post.id);
+    notifyListeners();
+    try {
+      await VoteRepository.instance.savePostVote(
+        post.id,
+        user.id,
+        after.myVote,
+      );
+    } catch (e) {
+      _postVotes[post.id] = before;
+      rethrow;
+    } finally {
+      _savingVotes.remove(post.id);
+      notifyListeners();
+    }
   }
 }

@@ -6,7 +6,9 @@ import '../../controllers/home_controller.dart';
 import '../../models/post_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/error_text.dart';
 import '../widgets/edit_post_dialog.dart';
+import '../widgets/feed_actions.dart';
 import '../widgets/post_card.dart';
 import 'activity_screen.dart';
 import 'course_profile_screen.dart';
@@ -56,8 +58,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _setup() async {
     try {
       await _controller.setup(); // sample data + posts
+      await _loadVotesAndCounts();
     } catch (e) {
-      _showMessage('Could not load posts: $e');
+      _showMessage('Could not load posts. ${errorText(e)}');
     }
 
     // Push notifications: shown as a SnackBar while the app is open
@@ -81,7 +84,27 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await _controller.loadPosts();
     } catch (e) {
-      _showMessage('Could not load posts: $e');
+      _showMessage('Could not load posts. ${errorText(e)}');
+      return;
+    }
+    await _loadVotesAndCounts();
+  }
+
+  // Agree / Disagree counts and comment counts under each post
+  Future<void> _loadVotesAndCounts() async {
+    try {
+      await _controller.loadVotesAndCounts();
+    } catch (e) {
+      _showMessage('Could not load votes. ${errorText(e)}');
+    }
+  }
+
+  // value: VoteSummary.agree or VoteSummary.disagree
+  Future<void> _vote(PostModel post, String value) async {
+    try {
+      await _controller.votePost(post, value);
+    } catch (e) {
+      _showMessage('Could not save your vote. ${errorText(e)}');
     }
   }
 
@@ -101,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await _controller.updatePost(post, newText);
       _showMessage('Post updated');
     } catch (e) {
-      _showMessage(e.toString());
+      _showMessage(errorText(e));
     }
   }
 
@@ -137,20 +160,22 @@ class _HomeScreenState extends State<HomeScreen> {
       await _controller.deletePost(post);
       _showMessage('Post deleted');
     } catch (e) {
-      _showMessage(e.toString());
+      _showMessage(errorText(e));
     }
   }
 
   // ---------------- OPEN A POST / TAG ----------------
 
   // A post was tapped: open its details and comments
-  void _openPost(PostModel post) {
-    Navigator.push(
+  // (votes or comments may change there, so the counts are reloaded after)
+  Future<void> _openPost(PostModel post) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PostDetailsScreen(post: post, user: widget.user),
       ),
     );
+    await _loadVotesAndCounts();
   }
 
   // A teacher tag on a post was tapped: open that teacher's profile
@@ -496,6 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTeacherTap: () => _openTeacher(posts[i]),
                 onCourseTap: () => _openCourse(posts[i]),
                 onTap: () => _openPost(posts[i]),
+                footer: _buildFeedActions(posts[i]),
               ),
               // tip card after the first post (only on "For You")
               if (i == 0 && _controller.filterIndex == 0) _buildBriefCard(),
@@ -504,6 +530,20 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildEndOfFeed(),
         ],
       ),
+    );
+  }
+
+  // Agree / Disagree and the comment chip under a post
+  // (null until the votes are loaded, so no wrong zeros are shown)
+  Widget? _buildFeedActions(PostModel post) {
+    final votes = _controller.votesOf(post);
+    if (votes == null) return null;
+    return FeedActions(
+      votes: votes,
+      onVote: (value) => _vote(post, value),
+      enabled: !_controller.isSavingVote(post),
+      commentCount: _controller.commentCountOf(post),
+      onComments: () => _openPost(post),
     );
   }
 

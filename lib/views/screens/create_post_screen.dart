@@ -4,6 +4,7 @@ import '../../controllers/create_post_controller.dart';
 import '../../models/post_tag_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/error_text.dart';
 import '../../utils/validators.dart';
 import '../widgets/loading_button.dart';
 import '../widgets/page_app_bar.dart';
@@ -63,7 +64,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       widget.onPosted();
     } catch (e) {
       if (!mounted) return;
-      _showMessage('Could not publish: $e');
+      _showMessage('Could not publish. ${errorText(e)}');
     }
   }
 
