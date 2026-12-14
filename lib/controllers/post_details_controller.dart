@@ -3,12 +3,15 @@ import 'package:flutter/foundation.dart';
 import '../models/comment_model.dart';
 import '../models/post_model.dart';
 import '../models/user_model.dart';
+import '../models/vote_model.dart';
 import '../repositories/comment_repository.dart';
+import '../repositories/vote_repository.dart';
 import '../utils/app_exception.dart';
 import '../utils/validators.dart';
 
 // Business logic for Post details: loads the comments, puts them into
-// threads (comment -> replies), sends comments / replies, deletes my own.
+// threads (comment -> replies), sends comments / replies, deletes my own,
+// and saves my Agree / Disagree votes on the post and on comments.
 class PostDetailsController extends ChangeNotifier {
   final PostModel post;
   final UserModel user; // the logged-in user
@@ -16,6 +19,7 @@ class PostDetailsController extends ChangeNotifier {
   PostDetailsController({required this.post, required this.user});
 
   final CommentRepository _repository = CommentRepository.instance;
+  final VoteRepository _votes = VoteRepository.instance;
 
   List<CommentModel> comments = []; // flat list, oldest first
   bool isLoading = true;
@@ -29,6 +33,7 @@ class PostDetailsController extends ChangeNotifier {
     errorMessage = null;
     try {
       comments = await _repository.getComments(post.id);
+      await _loadVotes();
     } catch (e) {
       errorMessage = 'Could not load the comments.';
       debugPrint('Comments load failed: $e');
@@ -42,6 +47,70 @@ class PostDetailsController extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     await load();
+  }
+
+  // ---------------- AGREE / DISAGREE ----------------
+
+  VoteSummary postVotes = const VoteSummary();
+  Map<String, VoteSummary> _commentVotes = {}; // commentId -> votes
+
+  // Ids of the post / comments whose vote is being saved right now
+  final Set<String> _savingVotes = {};
+
+  Future<void> _loadVotes() async {
+    postVotes = VoteSummary.fromVotes(
+      await _votes.getPostVotes(post.id),
+      user.id,
+    );
+    final byComment = await _votes.getCommentVotes(post.id);
+    _commentVotes = {
+      for (final entry in byComment.entries)
+        entry.key: VoteSummary.fromVotes(entry.value, user.id),
+    };
+  }
+
+  VoteSummary votesOf(CommentModel comment) {
+    return _commentVotes[comment.id] ?? const VoteSummary();
+  }
+
+  bool isSavingVote(String id) => _savingVotes.contains(id);
+
+  // value: VoteSummary.agree or VoteSummary.disagree.
+  // The counts change straight away; if saving fails they go back
+  // and the error is passed on to the screen.
+  Future<void> votePost(String value) async {
+    if (isSavingVote(post.id)) return; // ignore double taps
+    final before = postVotes;
+    postVotes = before.tap(value);
+    _savingVotes.add(post.id);
+    notifyListeners();
+    try {
+      await _votes.savePostVote(post.id, user.id, postVotes.myVote);
+    } catch (e) {
+      postVotes = before;
+      rethrow;
+    } finally {
+      _savingVotes.remove(post.id);
+      notifyListeners();
+    }
+  }
+
+  Future<void> voteComment(CommentModel comment, String value) async {
+    if (isSavingVote(comment.id)) return;
+    final before = votesOf(comment);
+    final after = before.tap(value);
+    _commentVotes[comment.id] = after;
+    _savingVotes.add(comment.id);
+    notifyListeners();
+    try {
+      await _votes.saveCommentVote(post.id, comment.id, user.id, after.myVote);
+    } catch (e) {
+      _commentVotes[comment.id] = before;
+      rethrow;
+    } finally {
+      _savingVotes.remove(comment.id);
+      notifyListeners();
+    }
   }
 
   List<CommentThread> get threads => CommentThread.build(comments);

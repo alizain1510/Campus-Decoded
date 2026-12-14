@@ -10,6 +10,7 @@ import '../widgets/comment_tile.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
 import '../widgets/post_card.dart';
+import '../widgets/vote_bar.dart';
 import 'course_profile_screen.dart';
 import 'teacher_profile_screen.dart';
 
@@ -117,6 +118,25 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
     }
   }
 
+  // value: VoteSummary.agree or VoteSummary.disagree
+  Future<void> _votePost(String value) async {
+    try {
+      await _controller.votePost(value);
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage('Could not save your vote: $e');
+    }
+  }
+
+  Future<void> _voteComment(CommentModel comment, String value) async {
+    try {
+      await _controller.voteComment(comment, value);
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage('Could not save your vote: $e');
+    }
+  }
+
   void _openTeacher() {
     final tag = widget.post.tag;
     if (tag.teacherId == widget.fromTeacherId) {
@@ -180,6 +200,13 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
             isMine: widget.post.userId == widget.user.id,
             onTeacherTap: _openTeacher,
             onCourseTap: _openCourse,
+            footer: VoteBar(
+              votes: _controller.postVotes,
+              onVote: _votePost,
+              enabled:
+                  !_controller.isLoading &&
+                  !_controller.isSavingVote(widget.post.id),
+            ),
           ),
           const SizedBox(height: 8),
           _buildDiscussionHeader(),
@@ -280,6 +307,9 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       isPostAuthor: _controller.isPostAuthor(comment),
       onReply: () => _reply(comment),
       onDelete: mine ? () => _delete(comment) : null,
+      votes: _controller.votesOf(comment),
+      onVote: (value) => _voteComment(comment, value),
+      isSavingVote: _controller.isSavingVote(comment.id),
     );
   }
 

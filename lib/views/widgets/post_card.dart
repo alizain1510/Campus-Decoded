@@ -17,6 +17,7 @@ class PostCard extends StatelessWidget {
   final VoidCallback? onTeacherTap;
   final VoidCallback? onCourseTap;
   final VoidCallback? onTap; // opens the post's details
+  final Widget? footer; // shown under the post, e.g. the vote buttons
 
   const PostCard({
     super.key,
@@ -27,6 +28,7 @@ class PostCard extends StatelessWidget {
     this.onTeacherTap,
     this.onCourseTap,
     this.onTap,
+    this.footer,
   });
 
   // Each post gets one of three avatar colors (based on its id)
@@ -225,6 +227,8 @@ class PostCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                // Extra row at the bottom (Agree / Disagree on Post details)
+                if (footer != null) ...[const SizedBox(height: 12), footer!],
               ],
             ),
           ),

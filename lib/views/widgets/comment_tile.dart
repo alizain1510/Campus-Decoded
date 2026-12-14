@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../models/comment_model.dart';
+import '../../models/vote_model.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/time_utils.dart';
+import 'vote_bar.dart';
 
 // One comment (white card) or reply (smaller, light green card).
 // Shows only the anonymous ID, plus an "OP" badge when the post's writer
@@ -13,6 +15,9 @@ class CommentTile extends StatelessWidget {
   final bool isPostAuthor;
   final VoidCallback onReply;
   final VoidCallback? onDelete; // only for my own comments
+  final VoteSummary votes;
+  final void Function(String value) onVote;
+  final bool isSavingVote;
 
   const CommentTile({
     super.key,
@@ -21,6 +26,9 @@ class CommentTile extends StatelessWidget {
     required this.isPostAuthor,
     required this.onReply,
     this.onDelete,
+    required this.votes,
+    required this.onVote,
+    this.isSavingVote = false,
   });
 
   @override
@@ -58,21 +66,36 @@ class CommentTile extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              TextButton.icon(
-                onPressed: onReply,
-                icon: const Icon(Icons.reply, size: 16),
-                label: const Text('Reply'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+              // Wrap: with big text or a narrow screen, Reply moves
+              // under the vote buttons instead of overflowing
+              Expanded(
+                child: Wrap(
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    VoteBar(
+                      votes: votes,
+                      onVote: onVote,
+                      small: true,
+                      enabled: !isSavingVote,
+                    ),
+                    TextButton.icon(
+                      onPressed: onReply,
+                      icon: const Icon(Icons.reply, size: 16),
+                      label: const Text('Reply'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
               if (onDelete != null)
                 IconButton(
                   onPressed: onDelete,

@@ -5,10 +5,12 @@ import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/post_tag_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
+import 'package:campus_decoded/models/vote_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
 import 'package:campus_decoded/views/widgets/comment_tile.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
+import 'package:campus_decoded/views/widgets/vote_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -264,6 +266,13 @@ void main() {
             isPostAuthor: true,
             onReply: () {},
             onDelete: () {},
+            // big numbers, to check the row still fits
+            votes: const VoteSummary(
+              agreeCount: 1234,
+              disagreeCount: 567,
+              myVote: VoteSummary.agree,
+            ),
+            onVote: (_) {},
           ),
         ),
       ),
@@ -271,5 +280,116 @@ void main() {
     expect(tester.takeException(), isNull); // no overflow error
     expect(find.text('OP'), findsOneWidget);
     expect(find.text('You'), findsOneWidget);
+  });
+
+  group('VoteSummary', () {
+    test('counts the votes and finds mine', () {
+      final votes = VoteSummary.fromVotes({
+        'me': 'agree',
+        'u2': 'agree',
+        'u3': 'disagree',
+      }, 'me');
+      expect(votes.agreeCount, 2);
+      expect(votes.disagreeCount, 1);
+      expect(votes.myVote, VoteSummary.agree);
+    });
+
+    test('tapping a button adds my vote', () {
+      final votes = const VoteSummary(agreeCount: 3).tap(VoteSummary.agree);
+      expect(votes.agreeCount, 4);
+      expect(votes.myVote, VoteSummary.agree);
+    });
+
+    test('tapping the same button again removes my vote', () {
+      final votes = const VoteSummary(
+        agreeCount: 4,
+        myVote: VoteSummary.agree,
+      ).tap(VoteSummary.agree);
+      expect(votes.agreeCount, 3);
+      expect(votes.myVote, isNull);
+    });
+
+    test('tapping the other button switches my vote', () {
+      final votes = const VoteSummary(
+        agreeCount: 4,
+        disagreeCount: 1,
+        myVote: VoteSummary.agree,
+      ).tap(VoteSummary.disagree);
+      expect(votes.agreeCount, 3);
+      expect(votes.disagreeCount, 2);
+      expect(votes.myVote, VoteSummary.disagree);
+    });
+  });
+
+  testWidgets('a reply with votes fits at its real width with big text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Scaffold(
+            // 20 list padding on each side + 24 for the reply indent
+            body: Padding(
+              padding: const EdgeInsets.fromLTRB(44, 0, 20, 0),
+              child: CommentTile(
+                comment: CommentModel(
+                  id: 'c1',
+                  userId: 'u1',
+                  anonymousId: 'Anon',
+                  content: 'A reply',
+                  createdAt: DateTime.now(),
+                  parentId: 'p1',
+                ),
+                isMine: true,
+                isPostAuthor: false,
+                onReply: () {},
+                onDelete: () {},
+                votes: const VoteSummary(agreeCount: 999, disagreeCount: 999),
+                onVote: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
+  });
+
+  testWidgets('the post vote bar fits on a 360px screen with big text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Scaffold(
+            // list padding (20 + 20) + post card padding (16 + 8)
+            body: Padding(
+              padding: const EdgeInsets.fromLTRB(36, 0, 28, 0),
+              child: VoteBar(
+                votes: const VoteSummary(agreeCount: 1234, disagreeCount: 1234),
+                onVote: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
   });
 }
