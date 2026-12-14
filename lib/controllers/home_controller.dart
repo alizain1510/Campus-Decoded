@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/post_model.dart';
 import '../models/user_model.dart';
 import '../repositories/post_repository.dart';
@@ -27,6 +28,8 @@ class HomeController extends ChangeNotifier {
   Future<void> setup() async {
     await SeedRepository.instance.seedIfNeeded(); // uploads sample data once
     await loadPosts();
+    // Adds the real teachers and courses from the CSV (only the first time)
+    await SeedRepository.instance.importCsvIfNeeded();
   }
 
   // Turns on push notifications and saves this phone's ID in the profile
@@ -46,10 +49,10 @@ class HomeController extends ChangeNotifier {
     return NotificationService.instance.foregroundMessages
         .where((message) => message.notification != null)
         .map((message) {
-      final title = message.notification!.title ?? '';
-      final body = message.notification!.body ?? '';
-      return title.isEmpty ? body : '$title\n$body';
-    });
+          final title = message.notification!.title ?? '';
+          final body = message.notification!.body ?? '';
+          return title.isEmpty ? body : '$title\n$body';
+        });
   }
 
   // Reads all posts from Firestore

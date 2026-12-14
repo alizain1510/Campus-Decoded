@@ -1,0 +1,146 @@
+teacher_name,course_name,course_code,type,program,semester,credit_hours,estimated_credit_hours
+CS TBD1,Computer Organization and Assembly Language,,Lab,BCS; BSE,5,,1
+CS TBD2,Professional Practices,,Theory,BCS; BSE,4,,
+CS TBD3,Design Patterns,,Theory & Lab,BSE,7,,3
+CS TBD3,Web Technologies,,Theory & Lab,BCS; BSE,5,,3
+CS TBD4,Discrete Structures,,Theory,BSE,1; 2,,3
+CS TBD4,Operating Systems,,Lab,BSE,5,,1
+CS TBD5,Advanced Web Technologies,,Theory & Lab,BCS,6,,3
+Dr. Abuzar Baqir,Fundamentals of Digital Logic Design,,Theory & Lab,BCS,3,,3
+Dr. Amar Rauf,Multivariable Calculus,,Theory,BCS,4,,3
+Dr. Aniqa Rehman,Discrete Structures,,Theory,BCS,2,,3
+Dr. Asma,Multivariable Calculus,,Theory,BSE,5,,3
+Dr. Atif Mehmood,Linear Algebra,,Theory,BCS; BSE,6,,3
+Dr. Fakhar,Statistics and Probability Theory,,Theory,BSE,7,,3
+Dr. H.M Arshad,Understanding of Holy Quran - II (Fehm-e-Quran-II),,Theory,BCS; BSE; PCS; RCS,2; 3,,
+Dr. Hafiz Sami Ullah,Understanding of Holy Quran - I (Fehm-e-Quran-I),,Theory,BSE; PCS; RCS,1; 2,,
+Dr. Hameed Ullah,Operations Research,,Theory,BSE,8,,3
+Dr. Inaam ul Haq,Artificial Intelligence,,Theory,BCS,4,,2
+Dr. Inaam ul Haq,Explainable Artificial Intelligence,,Theory,PCS; RCS,1; 2; 3,,3
+Dr. Javed Ferzund,Advanced Big Data Analytics,,Theory,PCS; RCS,1; 2,,3
+Dr. Javed Ferzund,Programming Fundamentals,,Theory,BSE,1,,2
+Dr. Javed Ferzund,Software Engineering,,Theory,BSE,2,,3
+Dr. M Aurangzeb,Applied Physics,,Theory,BSE,2,,2
+Dr. M Aurangzeb,Technical and Business Writing,,Theory,BCS,3,,3
+Dr. M. Saqlain,Fundamentals of Digital Logic Design,,Theory,BCS; BSE,3,,2
+Dr. Manzoor,Design and Analysis of Algorithms,,Theory,BCS,6,,3
+Dr. Manzoor,Exploring Quantitative Skills,,Theory,BCS,1,,3
+Dr. Misbah,Multivariable Calculus,,Theory,BCS; BSE,4; 5,,3
+Dr. Muhammad Farhan,Multi-agent Systems,,Theory,PCS; RCS,1; 2; 3,,3
+Dr. Muhammad Farhan,Programming Fundamentals,,Theory,BCS,1,,2
+Dr. Muhammad Rafi Raza,Technical and Business Writing,,Theory,BCS,3,,3
+Dr. Muhammad Shoaib,Data Structures,,Theory,BSE,3,,2
+Dr. Muhammad Shoaib,Database Systems,,Theory,BCS,3,,2
+Dr. Naeem,Linear Algebra,,Theory,BCS,6,,3
+Dr. Najma Abdul Rehman,Linear Algebra,,Theory,BSE,6,,3
+Dr. Nazir Ahmad Zafar,Advanced Computational Models and Algorithms,,Theory,RCS,1; 2,,3
+Dr. Nazir Ahmad Zafar,Theory of Automata,,Theory,BCS,6,,3
+Dr. Rahib Ali,Fundamentals of Marketing,,Theory,BCS,8,,3
+Dr. Raza,Pre-Calculus I (For Only Pre-Medical Students),,Theory,BCS; BSE,1,,
+Dr. Raza,Pre-Calculus II (For Only Pre-Medical Students),,Theory,BSE,2,,
+Dr. Rida Ayaz,Statistics and Probability Theory,,Theory,BCS,5,,3
+Dr. Sadaf Noor,Fundamentals of Marketing,,Theory,BCS,8,,3
+Dr. Shaheen,Calculus and Analytic Geometry,,Theory,BCS,3,,3
+Dr. Shaheen,Exploring Quantitative Skills,,Theory,BCS,1,,3
+Dr. Usman Naseem,Introduction to Computer Architecture,,Theory & Lab,BCS,7,,3
+Dr. Waqar Tahir,Fundamentals of Digital Logic Design,,Theory,BCS,3,,2
+Dr. Waqas Sadiq,Fundamentals of Marketing,,Theory,BCS,8,,3
+Dr. Yawar Abbas Abid,Information Security,,Theory,BCS,4,,2
+Dr. Yawar Abbas Abid,Theory of Automata,,Theory,BCS,6,,3
+Dr. Zafar Iqbal Roy,Operating Systems,,Theory,BCS,5,,2
+Dr. Zafar Iqbal Roy,Research Methodology,,Theory,RCS,1; 2; 3,,3
+Dr. Zeeshan Raza,DevOps for Cloud Computing,,Theory & Lab,BCS,7,,3
+Dr. Zoya,Calculus and Analytic Geometry,,Theory,BSE,3,,3
+Dr. Zoya,Linear Algebra,,Theory,BCS,6,,3
+Engr. Sohaib,Computer Organization and Assembly Language,,Lab,BCS,5,,1
+Engr. Sohaib,Introduction to Computer Architecture,,Lab,BCS,7,,1
+Hassan Iqbal,Applied Physics,,Theory,BCS,2,,2
+M Nawaz,Technical and Business Writing,,Theory,BCS,2,,3
+ME TBD1,Technical and Business Writing,,Theory,BCS,3,,3
+ME TBD2,Technical and Business Writing,,Theory,BSE,3,,3
+Mr. Ahmad Shaf,Theory of Programming Languages,,Theory,BCS,8,,3
+Mr. Ahmad Shaf,Web Technologies,,Theory & Lab,BSE,5,,3
+Mr. Ali Sher Kashif,Mobile Application Development,,Theory & Lab,BCS,5,,3
+Mr. Bilal Shabir Qaisar,DevOps for Cloud Computing,,Theory & Lab,BCS,7,,3
+Mr. Fahad Ameen,Artificial Intelligence,,Theory & Lab,BSE,4,,3
+Mr. Fayez Afzaal,Programming Fundamentals,,Theory & Lab,BCS; BSE,1,,3
+Mr. Ghias ul Din Bulbun,Compiler Construction,,Theory & Lab,BCS,7,,3
+Mr. Ghias ul Din Bulbun,Computer Networks,,Theory,BCS,4,,2
+Mr. Gohar Liaqat,Parallel and Distributed Computing,,Theory & Lab,BCS,8,,3
+Mr. Hafiz Muhammad Mudasar Khan,E-Commerce and Digital Marketing,,Theory & Lab,BCS,7,,3
+Mr. Hafiz Usama Siddiqui,Understanding of Holy Quran - I (Fehm-e-Quran-I),,Theory,BCS,2,,
+Mr. Hamza Arif,Computer Organization and Assembly Language,,Theory & Lab,BCS,5,,3
+Mr. Hamza Arif,Object Oriented Programming,,Theory & Lab,BSE,2,,3
+Mr. Imdad Hussain,Web Technologies,,Theory & Lab,BCS,5,,3
+Mr. Imran Shahzad,Data Structures,,Theory & Lab,BCS,3,,3
+Mr. Khalid Majeed,Fundamentals of Digital Logic Design,,Theory & Lab,BCS; BSE,3,,3
+Mr. Khuram Nisar,Advanced Web Technologies,,Theory & Lab,BCS; BSE,6,,3
+Mr. M. Arslan Sarwar,Mobile Application Development,,Theory & Lab,BCS,5,,3
+Mr. M. Arslan Sarwar,Web Technologies,,Theory & Lab,BSE,5,,3
+Mr. Manzar Abbas,Artificial Intelligence,,Theory & Lab,BCS,4,,3
+Mr. Molana Muhammad Yassen,Understanding of Holy Quran - II (Fehm-e-Quran-II),,Theory,BCS,3,,
+Mr. Mubashir Raza,Introduction to Computer Architecture,,Theory & Lab,BCS,7,,3
+Mr. Muhammad Aamir,E-Commerce and Digital Marketing,,Lab,BCS,7,,1
+Mr. Muhammad Ali Shahid,Computer Organization and Assembly Language,,Theory & Lab,BCS,5,,3
+Mr. Muhammad Asim Noon,Fundamentals of Digital Logic Design,,Lab,BCS,3,,1
+Mr. Muhammad Jamshaid Iqbal,Mobile Application Development,,Theory & Lab,BCS; BSE,5,,3
+Mr. Muhammad Usman Nasir,Computer Networks,,Theory & Lab,BSE,4,,3
+Mr. Muhammad Yousaf,Mobile Application Development,,Theory & Lab,BSE,5,,3
+Mr. Rao Muhammad Kashif,Fundamentals of Digital Logic Design,,Lab,BCS; BSE,3,,1
+Mr. Shehzad Ali,Operating Systems,,Theory & Lab,BSE,5,,3
+Mr. Syed Ameer Ahmed Gillani,Computer Networks,,Theory,BCS,4,,2
+Mr. Syed Anwaar Mehdi,Advance Database Systems,,Lab,BCS,6,,1
+Mr. Syed Anwaar Mehdi,Database Systems,,Theory & Lab,BCS; BSE,3,,3
+Mr. Syed Nasir Mehdi,Compiler Construction,,Theory & Lab,BCS,7,,3
+Mr. Tariq Rafiq,Database Systems,,Theory & Lab,BCS,3,,3
+Mr. Usman Ali,Automated Software Testing,,Lab,BSE,6,,1
+Mr. Usman Ali,Object Oriented Programming,,Theory & Lab,BCS,2,,3
+Mr. Waqar Ali,Professional Practices,,Theory,BCS,4; 8,,
+Mr. Waqar Ali,Web Technologies,,Lab,BCS,5,,1
+Mr. Zohaib Hassan,Information Security,,Theory & Lab,BCS; BSE,4,,3
+Mr. Zohaib Hassan,Parallel and Distributed Computing,,Lab,BCS,8,,1
+Ms. Abida Kausar,Computer Networks,,Lab,BCS,4,,1
+Ms. Abida Kausar,Software Project Management,,Theory & Lab,BSE,7,,3
+Ms. Ammara Ishaq,Database Systems,,Theory & Lab,BCS; BSE,3,,3
+Ms. Ammara Ishaq,Software Construction and Development,,Theory & Lab,BSE,6,,3
+Ms. Amna Bashir,Computer Organization and Assembly Language,,Theory,BCS,5,,2
+Ms. Amna Khan,Design and Analysis of Algorithms,,Theory,BCS; BSE,5; 6,,3
+Ms. Amna Khan,Operating Systems,,Lab,BCS,5,,1
+Ms. Aqsa Tehseen,Advance Database Systems,,Theory & Lab,BCS,6,,3
+Ms. Asma Iqbal,Applications of Information and Communication Technologies,,Theory & Lab,BCS; BSE,1,,3
+Ms. Asma Iqbal,Software Requirement Engineering,,Theory,BSE,4,,3
+Ms. Azka Riaz,Compiler Construction,,Theory & Lab,BCS,7,,3
+Ms. Azka Riaz,Theory of Automata,,Theory,BCS,6,,3
+Ms. Fatima Hassan,DevOps for Cloud Computing,,Theory & Lab,BCS,7,,3
+Ms. Fatima Khan,E-Commerce and Digital Marketing,,Theory & Lab,BCS,7,,3
+Ms. Hafsa Saleem,Software Construction and Development,,Theory & Lab,BSE,6,,3
+Ms. Hafsa Saleem,Software Design and Architecture,,Theory,BSE,5,,3
+Ms. Hafza Mehreen,Agile Software Development,,Theory,BSE,7,,3
+Ms. Hafza Mehreen,Automated Software Testing,,Theory & Lab,BSE,6,,3
+Ms. Huma Nisar,Operating Systems,,Theory & Lab,BCS,5,,3
+Ms. Iqra Shahid,Functional English,,Theory,BSE,1,,3
+Ms. Maham Fatima,Introduction to Computer Architecture,,Theory & Lab,BCS,7,,3
+Ms. Mahnoor Fatima,Information Security,,Theory & Lab,BCS; BSE,4,,3
+Ms. Maryam,Applied Physics,,Lab,BSE,2,,1
+Ms. Nosheen Ramzan,Statistics and Probability Theory,,Theory,BCS,5,,3
+Ms. Raheela Shahzadi,Machine Learning Fundamentals,,Theory & Lab,BCS,6,,3
+Ms. Rehana Ghulam,Data Structures,,Theory & Lab,BSE,3,,3
+Ms. Rehana Ghulam,Machine Learning Fundamentals,,Theory & Lab,BCS,6,,3
+Ms. Rimsha Naheed,Computer Organization and Assembly Language,,Theory,BSE,5,,2
+Ms. Rimsha Naheed,Human Computer Interaction,,Theory & Lab,BSE,8,,3
+Ms. Rimsha Rafiq,Computer Networks,,Lab,BCS,4,,1
+Ms. Rimsha Rafiq,Design and Analysis of Algorithms,,Theory,BCS,5,,3
+Ms. Sabeen Amin,Functional English,,Theory,BSE,1,,3
+Ms. Samra Firdous Sabir,Applications of Information and Communication Technologies,,Theory & Lab,BCS; BSE,1,,3
+Ms. Sana Nasir,Calculus and Analytic Geometry,,Theory,BCS,3,,3
+Ms. Sana Nasir,Pre-Calculus II (For Only Pre-Medical Students),,Theory,BCS,2,,
+Ms. Sidra Iqbal,Design Patterns,,Theory & Lab,BSE,7,,3
+Ms. Sidra Iqbal,Design and Analysis of Algorithms,,Theory,BCS,5; 6,,3
+Ms. Syda Fatima Usman,Web Technologies,,Theory & Lab,BCS,5,,3
+Ms. Tahreem Saeed,Data Structures,,Theory & Lab,BCS,3,,3
+Ms. Uzma Latif,Operating Systems,,Theory & Lab,BCS,5,,3
+Ms. Wajiha Farooq,Software Quality Engineering,,Theory & Lab,BSE,6,,3
+Ms. Wajiha Farooq,Software Re-Engineering,,Theory,BSE,8,,3
+Muzammil Hussain,Calculus and Analytic Geometry,,Theory,BCS,3,,3
+Saiqa Hafeez,Functional English,,Theory,BCS,1,,3
+Zafar Farooq,Applied Physics,,Lab,BCS,2,,1

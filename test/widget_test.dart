@@ -1,30 +1,98 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+// Small tests for code that does not need Firebase.
+// Run them with:  flutter test
+import 'package:campus_decoded/models/course_group_model.dart';
+import 'package:campus_decoded/models/course_model.dart';
+import 'package:campus_decoded/models/teacher_model.dart';
+import 'package:campus_decoded/utils/validators.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:campus_decoded/main.dart';
+TeacherModel teacher(String name) => TeacherModel(
+  id: 'x',
+  name: name,
+  avgRating: 0,
+  ratingCount: 0,
+  courseNames: const [],
+);
+
+CourseModel offering(
+  String teacherId,
+  String type,
+  List<String> programs,
+  int? hours,
+) => CourseModel(
+  id: 'c_$teacherId',
+  name: 'Web Technologies',
+  teacherId: teacherId,
+  teacherName: teacherId,
+  avgRating: 0,
+  ratingCount: 0,
+  type: type,
+  programs: programs,
+  estimatedCreditHours: hours,
+);
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Validators', () {
+    test('only university emails can register', () {
+      expect(
+        Validators.isUniversityEmail('fa22-bcs-001@students.cuisahiwal.edu.pk'),
+        isTrue,
+      );
+      expect(
+        Validators.isUniversityEmail('ALI@Students.CUISahiwal.edu.pk'),
+        isTrue,
+      );
+      expect(Validators.isUniversityEmail('ali@gmail.com'), isFalse);
+      expect(
+        Validators.isUniversityEmail('@students.cuisahiwal.edu.pk'),
+        isFalse,
+      );
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('posts need at least 5 characters', () {
+      expect(Validators.postContent('   '), isNotNull);
+      expect(Validators.postContent('abcd'), isNotNull);
+      expect(Validators.postContent('abcde'), isNull);
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('TeacherModel.initials', () {
+    test('skips titles like Dr. and Mr.', () {
+      expect(teacher('Dr. Muhammad Farhan').initials, 'MF');
+      expect(teacher('Mr. Usman Ali').initials, 'UA');
+      expect(teacher('Engr. Sohaib').initials, 'S');
+      expect(teacher('Hassan Iqbal').initials, 'HI');
+    });
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  group('CourseGroupModel', () {
+    test('combines the teachers of one course', () {
+      final group = CourseGroupModel(
+        name: 'Web Technologies',
+        offerings: [
+          offering('t1', 'Theory & Lab', ['BCS'], 3),
+          offering('t2', 'Lab', ['BCS'], 1),
+          offering('t3', 'Theory & Lab', ['BSE', 'BCS'], 3),
+        ],
+        avgRating: 0,
+        ratingCount: 0,
+      );
+      expect(group.instructorCount, 3);
+      expect(group.programs, ['BCS', 'BSE']);
+      expect(group.typeLabel, 'Theory & Lab');
+      expect(group.estimatedCreditHours, 3);
+    });
+
+    test('a lab-only course is labelled Lab', () {
+      final group = CourseGroupModel(
+        name: 'X',
+        offerings: [
+          offering('t1', 'Lab', ['BCS'], 1),
+        ],
+        avgRating: 0,
+        ratingCount: 0,
+      );
+      expect(group.typeLabel, 'Lab');
+    });
   });
 }
