@@ -26,4 +26,6 @@ class AppColors {
   static const Color onPrimaryFixed = Color(0xFF002117);
   static const Color secondaryFixed = Color(0xFFFFDBCF); // light peach avatar
   static const Color onSecondaryFixed = Color(0xFF380D00);
+  static const Color secondaryFixedDim = Color(0xFFFFB59B); // low-star bars
+  static const Color surfaceContainerHighest = Color(0xFFDBE5DC); // bar track
 }

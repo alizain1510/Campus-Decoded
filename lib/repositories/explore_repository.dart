@@ -23,4 +23,35 @@ class ExploreRepository {
 
   // {id, userId, rating, and teacherId OR courseId}
   Future<List<Map<String, dynamic>>> getRatings() => _readAll('ratings');
+
+  // ---------------- ONE TEACHER (Teacher profile) ----------------
+
+  // The teacher's fields plus 'id', or null if the teacher does not exist
+  Future<Map<String, dynamic>?> getTeacher(String teacherId) async {
+    final doc = await _db.collection('teachers').doc(teacherId).get();
+    if (!doc.exists) return null;
+    return {...doc.data()!, 'id': doc.id};
+  }
+
+  // Every course this teacher teaches
+  Future<List<Map<String, dynamic>>> getCoursesOfTeacher(
+    String teacherId,
+  ) async {
+    final snapshot = await _db
+        .collection('courses')
+        .where('teacherId', isEqualTo: teacherId)
+        .get();
+    return snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
+  }
+
+  // The rating values (e.g. 4.5) given to this teacher
+  Future<List<double>> getTeacherRatings(String teacherId) async {
+    final snapshot = await _db
+        .collection('ratings')
+        .where('teacherId', isEqualTo: teacherId)
+        .get();
+    return snapshot.docs
+        .map((doc) => (doc.data()['rating'] as num).toDouble())
+        .toList();
+  }
 }

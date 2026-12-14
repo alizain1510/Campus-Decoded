@@ -3,16 +3,20 @@ import 'package:flutter/material.dart';
 import '../../controllers/explore_controller.dart';
 import '../../models/course_group_model.dart';
 import '../../models/teacher_model.dart';
+import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
 import '../widgets/course_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/teacher_card.dart';
+import 'teacher_profile_screen.dart';
 
 // Explore tab: search box, All / Teachers / Courses tabs, and the
 // teacher and course cards. Data, search and averages are in ExploreController.
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key});
+  final UserModel user; // the logged-in user, passed on to profile pages
+
+  const ExploreScreen({super.key, required this.user});
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -38,6 +42,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _clearSearch() {
     _searchController.clear();
     _controller.search('');
+  }
+
+  // Opens the teacher's profile on top of Explore (Back returns here)
+  void _openTeacher(TeacherModel teacher) {
+    FocusScope.of(context).unfocus(); // hide the keyboard first
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherProfileScreen(
+          teacherId: teacher.id,
+          teacherName: teacher.name,
+          user: widget.user,
+        ),
+      ),
+    );
   }
 
   @override
@@ -231,7 +250,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   List<Widget> _teacherCards(List<TeacherModel> teachers) => [
-    for (final teacher in teachers) TeacherCard(teacher: teacher),
+    for (final teacher in teachers)
+      TeacherCard(teacher: teacher, onTap: () => _openTeacher(teacher)),
   ];
 
   List<Widget> _courseCards(List<CourseGroupModel> courses) => [

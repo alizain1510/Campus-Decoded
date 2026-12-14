@@ -28,6 +28,41 @@ class CourseModel {
     this.estimatedCreditHours,
   });
 
+  // Builds a course from a Firestore document's fields (plus its 'id').
+  // Ratings come from the separate "ratings" collection.
+  factory CourseModel.fromMap(
+    Map<String, dynamic> data, {
+    required String teacherName,
+    List<double> ratings = const [],
+  }) {
+    return CourseModel(
+      id: data['id'] as String,
+      name: data['name'] as String,
+      teacherId: data['teacherId'] as String? ?? '',
+      teacherName: teacherName,
+      avgRating: ratings.isEmpty
+          ? 0
+          : ratings.reduce((a, b) => a + b) / ratings.length,
+      ratingCount: ratings.length,
+      type: data['type'] as String?,
+      programs: List<String>.from(data['programs'] ?? const []),
+      semesters: List<int>.from(data['semesters'] ?? const []),
+      estimatedCreditHours: data['estimatedCreditHours'] as int?,
+    );
+  }
+
+  // e.g. "BCS / BSE · Semester 5 · Est. 3 credit hours"
+  String get details {
+    return [
+      if (programs.isNotEmpty) programs.join(' / '),
+      if (semesters.isNotEmpty)
+        '${semesters.length == 1 ? 'Semester' : 'Semesters'} '
+            '${semesters.join(', ')}',
+      if (estimatedCreditHours != null)
+        'Est. $estimatedCreditHours credit hours',
+    ].join(' · ');
+  }
+
   // A course is a lab if its name contains "Lab" (used by the old demo courses)
   bool get isLab => name.contains('Lab');
 

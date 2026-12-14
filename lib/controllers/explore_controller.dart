@@ -136,21 +136,10 @@ class ExploreController extends ChangeNotifier {
     Map<String, String> teacherNames,
     Map<String, List<double>> courseRatings,
   ) {
-    final id = data['id'] as String;
-    final teacherId = data['teacherId'] as String? ?? '';
-    final ratings = courseRatings[id] ?? [];
-
-    return CourseModel(
-      id: id,
-      name: data['name'] as String,
-      teacherId: teacherId,
-      teacherName: teacherNames[teacherId] ?? '',
-      avgRating: _average(ratings),
-      ratingCount: ratings.length,
-      type: data['type'] as String?,
-      programs: List<String>.from(data['programs'] ?? const []),
-      semesters: List<int>.from(data['semesters'] ?? const []),
-      estimatedCreditHours: data['estimatedCreditHours'] as int?,
+    return CourseModel.fromMap(
+      data,
+      teacherName: teacherNames[data['teacherId']] ?? '',
+      ratings: courseRatings[data['id']] ?? const [],
     );
   }
 

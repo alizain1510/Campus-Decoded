@@ -548,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
         listenable: _controller,
         builder: (context, _) => _buildFeed(),
       ),
-      const ExploreScreen(),
+      ExploreScreen(user: user),
       CreatePostScreen(
         user: user,
         onPosted: () {

@@ -65,6 +65,38 @@ void main() {
     });
   });
 
+  group('CourseModel', () {
+    test('fromMap reads the CSV fields and works out the average', () {
+      final course = CourseModel.fromMap(
+        {
+          'id': 'c1',
+          'name': 'Operating Systems',
+          'teacherId': 't1',
+          'type': 'Theory & Lab',
+          'programs': ['BCS'],
+          'semesters': [5],
+          'estimatedCreditHours': 3,
+        },
+        teacherName: 'Ms. Huma Nisar',
+        ratings: [4.0, 5.0],
+      );
+      expect(course.avgRating, 4.5);
+      expect(course.ratingCount, 2);
+      expect(course.details, 'BCS · Semester 5 · Est. 3 credit hours');
+    });
+
+    test('old demo courses without CSV fields still work', () {
+      final course = CourseModel.fromMap({
+        'id': 'course_2',
+        'name': 'OOP Lab',
+        'teacherId': 'teacher_2',
+      }, teacherName: 'Mr. Usman Ali');
+      expect(course.typeLabel, 'Lab');
+      expect(course.details, '');
+      expect(course.avgRating, 0);
+    });
+  });
+
   group('CourseGroupModel', () {
     test('combines the teachers of one course', () {
       final group = CourseGroupModel(
