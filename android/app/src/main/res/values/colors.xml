@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same green as the logo and the app's SplashScreen (AppColors.logoGreen) -->
+    <color name="brand_green">#2A5743</color>
+</resources>

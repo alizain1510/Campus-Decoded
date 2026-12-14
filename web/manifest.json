@@ -1,11 +1,11 @@
 {
-    "name": "campus_decoded",
-    "short_name": "campus_decoded",
+    "name": "Campus Decoded",
+    "short_name": "Campus Decoded",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2A5743",
+    "theme_color": "#2A5743",
+    "description": "Campus Decoded - every student has a voice.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
