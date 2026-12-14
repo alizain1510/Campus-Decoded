@@ -12,6 +12,7 @@ import 'activity_screen.dart';
 import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
 import 'explore_screen.dart';
+import 'post_details_screen.dart';
 import 'profile_screen.dart';
 import 'teacher_profile_screen.dart';
 
@@ -140,7 +141,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ---------------- TAGS ----------------
+  // ---------------- OPEN A POST / TAG ----------------
+
+  // A post was tapped: open its details and comments
+  void _openPost(PostModel post) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostDetailsScreen(post: post, user: widget.user),
+      ),
+    );
+  }
 
   // A teacher tag on a post was tapped: open that teacher's profile
   Future<void> _openTeacher(PostModel post) async {
@@ -484,6 +495,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onDelete: () => _deletePost(posts[i]),
                 onTeacherTap: () => _openTeacher(posts[i]),
                 onCourseTap: () => _openCourse(posts[i]),
+                onTap: () => _openPost(posts[i]),
               ),
               // tip card after the first post (only on "For You")
               if (i == 0 && _controller.filterIndex == 0) _buildBriefCard(),

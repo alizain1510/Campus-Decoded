@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/teacher_profile_controller.dart';
 import '../../models/course_model.dart';
+import '../../models/post_model.dart';
 import '../../models/post_tag_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
@@ -15,6 +16,7 @@ import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
 import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
+import 'post_details_screen.dart';
 
 // Teacher profile (opened from Explore or a course profile): overall rating,
 // star breakdown and the courses they teach. Data is in TeacherProfileController.
@@ -66,6 +68,19 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
       MaterialPageRoute(
         builder: (_) => CourseProfileScreen(
           courseName: courseName,
+          user: widget.user,
+          fromTeacherId: widget.teacherId,
+        ),
+      ),
+    );
+  }
+
+  void _openPost(PostModel post) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostDetailsScreen(
+          post: post,
           user: widget.user,
           fromTeacherId: widget.teacherId,
         ),
@@ -143,6 +158,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
             // every post here is about this teacher, so only the
             // course tag opens another page
             onCourseTap: (post) => _openCourse(post.tag.courseName!),
+            onPostTap: _openPost,
           ),
         ],
       ),

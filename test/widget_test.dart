@@ -1,11 +1,13 @@
 // Small tests for code that does not need Firebase.
 // Run them with:  flutter test
+import 'package:campus_decoded/models/comment_model.dart';
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/post_tag_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
+import 'package:campus_decoded/views/widgets/comment_tile.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -198,5 +200,76 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull); // no overflow error
+  });
+
+  group('Comments', () {
+    CommentModel comment(String id, int minute, {String? parentId}) {
+      return CommentModel(
+        id: id,
+        userId: 'u_$id',
+        anonymousId: 'Anon$id',
+        content: 'text $id',
+        createdAt: DateTime(2026, 1, 1, 10, minute),
+        parentId: parentId,
+      );
+    }
+
+    test('replies are grouped under their comment, oldest first', () {
+      final threads = CommentThread.build([
+        comment('a', 1),
+        comment('b', 2),
+        comment('r1', 3, parentId: 'a'),
+        comment('r2', 4, parentId: 'a'),
+      ]);
+      expect(threads.map((t) => t.id), ['a', 'b']);
+      expect(threads[0].replies.map((r) => r.id), ['r1', 'r2']);
+      expect(threads[1].replies, isEmpty);
+    });
+
+    test('replies of a deleted comment are kept under a placeholder', () {
+      final threads = CommentThread.build([
+        comment('b', 5),
+        comment('r1', 3, parentId: 'gone'),
+      ]);
+      expect(threads.first.id, 'gone');
+      expect(threads.first.comment, isNull);
+      expect(threads.first.replies.single.id, 'r1');
+    });
+
+    test('comment text must not be empty or longer than 1000', () {
+      expect(Validators.commentContent('   '), isNotNull);
+      expect(Validators.commentContent('Nice!'), isNull);
+      expect(Validators.commentContent('a' * 1001), isNotNull);
+    });
+  });
+
+  testWidgets('a comment fits on a 360px wide screen', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CommentTile(
+            comment: CommentModel(
+              id: 'c1',
+              userId: 'u1',
+              anonymousId: 'VeryLongAnonymousStudentName12345',
+              content: 'A reply',
+              createdAt: DateTime.now(),
+              parentId: 'p1',
+            ),
+            isMine: true,
+            isPostAuthor: true,
+            onReply: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
+    expect(find.text('OP'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
   });
 }

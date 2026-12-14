@@ -76,4 +76,18 @@ class Validators {
     }
     return null;
   }
+
+  // Comments and replies: not empty, at most 1000 characters
+  // (the same limit is in the Firestore rules)
+  static const int maxCommentLength = 1000;
+
+  static String? commentContent(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Write a comment first';
+    }
+    if (value.trim().length > maxCommentLength) {
+      return 'Comment is too long (max $maxCommentLength characters)';
+    }
+    return null;
+  }
 }

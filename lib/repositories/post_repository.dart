@@ -66,8 +66,19 @@ class PostRepository {
   }
 
   // DELETE
+  // Firestore does not delete a post's sub-collections by itself, so its
+  // comments and votes are deleted first, one by one, and the post LAST
+  // (the rules check "am I the post's owner?" by reading the post).
+  // If this stops halfway, the post is still there: deleting again finishes.
   Future<void> deletePost(String postId) async {
-    await _db.collection('posts').doc(postId).delete();
+    final post = _db.collection('posts').doc(postId);
+    for (final name in ['votes', 'commentVotes', 'comments']) {
+      final snapshot = await post.collection(name).get();
+      for (final doc in snapshot.docs) {
+        await doc.reference.delete();
+      }
+    }
+    await post.delete();
   }
 
   // How many posts one user has written (used on Profile)

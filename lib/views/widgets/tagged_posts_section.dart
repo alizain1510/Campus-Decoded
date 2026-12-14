@@ -16,6 +16,7 @@ class TaggedPostsSection extends StatelessWidget {
   final String emptyText;
   final void Function(PostModel post)? onTeacherTap;
   final void Function(PostModel post)? onCourseTap;
+  final void Function(PostModel post) onPostTap; // opens the post's details
 
   const TaggedPostsSection({
     super.key,
@@ -25,6 +26,7 @@ class TaggedPostsSection extends StatelessWidget {
     required this.emptyText,
     this.onTeacherTap,
     this.onCourseTap,
+    required this.onPostTap,
   });
 
   @override
@@ -87,6 +89,7 @@ class TaggedPostsSection extends StatelessWidget {
             PostCard(
               post: post,
               isMine: post.userId == user.id,
+              onTap: () => onPostTap(post),
               onTeacherTap: onTeacherTap == null
                   ? null
                   : () => onTeacherTap!(post),
