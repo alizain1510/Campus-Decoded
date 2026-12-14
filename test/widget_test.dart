@@ -2,9 +2,12 @@
 // Run them with:  flutter test
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
+import 'package:campus_decoded/models/post_tag_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
+import 'package:campus_decoded/views/widgets/tag_chip.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TeacherModel teacher(String name) => TeacherModel(
@@ -145,5 +148,55 @@ void main() {
       expect(ratingsText(1), '1 rating');
       expect(ratingsText(7), '7 ratings');
     });
+  });
+
+  group('PostTagModel', () {
+    test('an empty tag adds no fields to the post', () {
+      const tag = PostTagModel();
+      expect(tag.isEmpty, isTrue);
+      expect(tag.toMap(), isEmpty);
+    });
+
+    test('teacher and course are saved and read back', () {
+      const tag = PostTagModel(
+        teacherId: 't_ali',
+        teacherName: 'Dr. Ali',
+        courseName: 'Web Technologies',
+      );
+      expect(tag.label, 'Dr. Ali · Web Technologies');
+      final back = PostTagModel.fromMap(tag.toMap());
+      expect(back.teacherId, 't_ali');
+      expect(back.courseName, 'Web Technologies');
+    });
+
+    test('old posts without tag fields have an empty tag', () {
+      final tag = PostTagModel.fromMap({'content': 'hello', 'userId': 'x'});
+      expect(tag.isEmpty, isTrue);
+    });
+  });
+
+  testWidgets('a long tag fits on a 360px wide screen', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Wrap(
+            children: [
+              TagChip(
+                icon: Icons.menu_book_outlined,
+                label:
+                    'Introduction to Information and Communication '
+                    'Technologies Lab (a very long course name)',
+                onRemove: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull); // no overflow error
   });
 }

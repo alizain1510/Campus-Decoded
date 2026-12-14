@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/course_profile_controller.dart';
 import '../../models/course_group_model.dart';
 import '../../models/course_model.dart';
+import '../../models/post_tag_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
@@ -12,6 +13,7 @@ import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
 import '../widgets/rating_breakdown.dart';
 import '../widgets/stat_box.dart';
+import '../widgets/tagged_posts_section.dart';
 import 'create_post_screen.dart';
 import 'teacher_profile_screen.dart';
 
@@ -53,9 +55,9 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
     super.dispose();
   }
 
-  void _openTeacher(CourseModel offering) {
+  void _openTeacher(String teacherId, String teacherName) {
     // We came from this teacher's page: just go back to it
-    if (offering.teacherId == widget.fromTeacherId) {
+    if (teacherId == widget.fromTeacherId) {
       Navigator.pop(context);
       return;
     }
@@ -63,12 +65,23 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => TeacherProfileScreen(
-          teacherId: offering.teacherId,
-          teacherName: offering.teacherName,
+          teacherId: teacherId,
+          teacherName: teacherName,
           user: widget.user,
           fromCourseName: widget.courseName,
         ),
       ),
+    );
+  }
+
+  // Create Post with this course already tagged; the posts list is
+  // reloaded afterwards so the new post shows up
+  void _askQuestion() {
+    openAskPage(
+      context,
+      widget.user,
+      PostTagModel(courseName: widget.courseName),
+      onPosted: _controller.load,
     );
   }
 
@@ -114,6 +127,19 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
           _buildInstructorsHeader(course),
           for (final offering in course.offerings)
             _buildInstructorRow(offering),
+          const SizedBox(height: 20),
+          TaggedPostsSection(
+            title: 'Student Discussions',
+            posts: _controller.posts,
+            user: widget.user,
+            emptyText:
+                'No posts about ${course.name} yet. Ask the first '
+                'anonymous question below.',
+            // every post here is about this course, so only the
+            // teacher tag opens another page
+            onTeacherTap: (post) =>
+                _openTeacher(post.tag.teacherId!, post.tag.teacherName!),
+          ),
         ],
       ),
     );
@@ -413,7 +439,8 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
           ),
           const SizedBox(width: 8),
           TextButton(
-            onPressed: () => _openTeacher(offering),
+            onPressed: () =>
+                _openTeacher(offering.teacherId, offering.teacherName),
             style: TextButton.styleFrom(
               backgroundColor: AppColors.surfaceContainerLow,
               foregroundColor: AppColors.primary,
@@ -447,7 +474,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: ElevatedButton.icon(
-          onPressed: () => openAskPage(context, widget.user, widget.courseName),
+          onPressed: _askQuestion,
           icon: const Icon(Icons.lock_outline, size: 20),
           label: Text(
             'Ask an Anonymous Question about ${widget.courseName}',

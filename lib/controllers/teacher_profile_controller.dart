@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/course_model.dart';
+import '../models/post_model.dart';
 import '../models/teacher_model.dart';
 import '../repositories/explore_repository.dart';
+import '../repositories/post_repository.dart';
 import '../utils/rating_utils.dart';
 
 // Business logic for the Teacher profile: loads one teacher, their courses
@@ -17,6 +19,7 @@ class TeacherProfileController extends ChangeNotifier {
   TeacherModel? teacher;
   List<CourseModel> courses = [];
   List<double> ratings = [];
+  List<PostModel> posts = []; // posts tagged with this one, newest first
   bool isLoading = true;
   String? errorMessage;
 
@@ -31,6 +34,7 @@ class TeacherProfileController extends ChangeNotifier {
       final name = data['name'] as String;
       final courseData = await _repository.getCoursesOfTeacher(teacherId);
       ratings = await _repository.getTeacherRatings(teacherId);
+      posts = await PostRepository.instance.getPostsAboutTeacher(teacherId);
 
       courses =
           courseData

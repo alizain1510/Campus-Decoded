@@ -9,9 +9,11 @@ import '../../utils/app_colors.dart';
 import '../widgets/edit_post_dialog.dart';
 import '../widgets/post_card.dart';
 import 'activity_screen.dart';
+import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
 import 'explore_screen.dart';
 import 'profile_screen.dart';
+import 'teacher_profile_screen.dart';
 
 // The main screen after login: header, the 5-tab bottom bar and the feed.
 // The feed's data and rules are in HomeController.
@@ -136,6 +138,37 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       _showMessage(e.toString());
     }
+  }
+
+  // ---------------- TAGS ----------------
+
+  // A teacher tag on a post was tapped: open that teacher's profile
+  Future<void> _openTeacher(PostModel post) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherProfileScreen(
+          teacherId: post.tag.teacherId!,
+          teacherName: post.tag.teacherName!,
+          user: widget.user,
+        ),
+      ),
+    );
+    _refresh(); // a question may have been posted from the profile
+  }
+
+  // A course tag on a post was tapped: open that course's profile
+  Future<void> _openCourse(PostModel post) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CourseProfileScreen(
+          courseName: post.tag.courseName!,
+          user: widget.user,
+        ),
+      ),
+    );
+    _refresh();
   }
 
   // ---------------- HEADER ----------------
@@ -449,6 +482,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 isMine: _controller.isMine(posts[i]),
                 onEdit: () => _editPost(posts[i]),
                 onDelete: () => _deletePost(posts[i]),
+                onTeacherTap: () => _openTeacher(posts[i]),
+                onCourseTap: () => _openCourse(posts[i]),
               ),
               // tip card after the first post (only on "For You")
               if (i == 0 && _controller.filterIndex == 0) _buildBriefCard(),

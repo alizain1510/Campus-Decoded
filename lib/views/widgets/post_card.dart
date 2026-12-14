@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../models/post_model.dart';
 import '../../utils/app_colors.dart';
+import 'tag_chip.dart';
 
-// One post in the home feed. Shows ONLY the anonymous ID.
-// If the post belongs to the logged-in user, a menu with Edit / Delete appears.
+// One post (home feed, teacher / course profiles). Shows ONLY the anonymous ID.
+// If the post belongs to the logged-in user and onEdit / onDelete are given,
+// a menu with Edit / Delete appears.
+// Teacher / course tags appear under the text; tapping one opens its profile.
 class PostCard extends StatelessWidget {
   final PostModel post;
   final bool isMine;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onTeacherTap;
+  final VoidCallback? onCourseTap;
 
   const PostCard({
     super.key,
@@ -17,6 +22,8 @@ class PostCard extends StatelessWidget {
     this.isMine = false,
     this.onEdit,
     this.onDelete,
+    this.onTeacherTap,
+    this.onCourseTap,
   });
 
   // Turns the saved date into text like "5 min ago"
@@ -123,7 +130,7 @@ class PostCard extends StatelessWidget {
                 ),
               ),
               // Edit / Delete menu: ONLY for my own posts
-              if (isMine)
+              if (isMine && (onEdit != null || onDelete != null))
                 PopupMenuButton<String>(
                   icon: const Icon(
                     Icons.more_horiz,
@@ -186,6 +193,31 @@ class PostCard extends StatelessWidget {
               ),
             ),
           ),
+          // Teacher / course tags (old posts have none)
+          if (!post.tag.isEmpty) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (post.tag.hasTeacher)
+                    TagChip(
+                      icon: Icons.badge_outlined,
+                      label: post.tag.teacherName!,
+                      onTap: onTeacherTap,
+                    ),
+                  if (post.tag.hasCourse)
+                    TagChip(
+                      icon: Icons.menu_book_outlined,
+                      label: post.tag.courseName!,
+                      onTap: onCourseTap,
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

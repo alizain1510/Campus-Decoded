@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../models/course_group_model.dart';
 import '../models/course_model.dart';
+import '../models/post_model.dart';
 import '../repositories/explore_repository.dart';
+import '../repositories/post_repository.dart';
 import '../utils/rating_utils.dart';
 
 // Business logic for the Course profile: loads every offering of one course
@@ -16,6 +18,7 @@ class CourseProfileController extends ChangeNotifier {
 
   CourseGroupModel? course;
   List<double> ratings = []; // every rating of every offering
+  List<PostModel> posts = []; // posts tagged with this one, newest first
   bool isLoading = true;
   String? errorMessage;
 
@@ -61,6 +64,7 @@ class CourseProfileController extends ChangeNotifier {
             ..sort((a, b) => a.teacherName.compareTo(b.teacherName));
 
       ratings = ratingsByCourse.values.expand((list) => list).toList();
+      posts = await PostRepository.instance.getPostsAboutCourse(courseName);
       course = CourseGroupModel(
         name: courseName,
         offerings: offerings,

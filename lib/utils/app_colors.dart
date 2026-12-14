@@ -28,4 +28,5 @@ class AppColors {
   static const Color onSecondaryFixed = Color(0xFF380D00);
   static const Color secondaryFixedDim = Color(0xFFFFB59B); // low-star bars
   static const Color surfaceContainerHighest = Color(0xFFDBE5DC); // bar track
+  static const Color tagBackground = Color(0xFFF8F6F0); // teacher/course tags
 }
