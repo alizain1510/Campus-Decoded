@@ -2,21 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // each user can only read/write their own profile
-    match /users/{uid} {
-      allow read, create, update: if request.auth != null && request.auth.uid == uid;
+    // ---------- Helpers ----------
+    function signedIn() { return request.auth != null; }
+    function postPath(postId) { return /databases/$(database)/documents/posts/$(postId); }
+    function isPostOwner(postId) { return get(postPath(postId)).data.userId == request.auth.uid; }
+    function myAnonymousId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.anonymousId;
     }
-
-    // keeps anonymous IDs unique
-    match /anonymousIds/{id} {
-      allow read, create: if request.auth != null;
+    function isValidVote() {
+      return request.resource.data.value in ['agree', 'disagree'];
     }
-
-    match /teachers/{id} { allow read, create: if request.auth != null; }
-    match /courses/{id}  { allow read, create: if request.auth != null; }
-    // CHANGED: one rating per student per teacher or course, 1 to 5 stars.
-    // The doc id must be "<my uid>_<teacherId or courseId>", so I can rate
-    // once, change my rating, and delete only my own.
+    // One rating per student per teacher or course, 1 to 5 stars.
+    // The doc id must be "<my uid>_<teacherId or courseId>".
     function isValidRating(ratingId) {
       let d = request.resource.data;
       return d.userId == request.auth.uid
@@ -28,36 +25,43 @@ service cloud.firestore {
              && d.keys().hasOnly(['userId', 'courseId', 'rating'])
              && ratingId == request.auth.uid + '_' + d.courseId));
     }
-    match /ratings/{ratingId} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && isValidRating(ratingId);
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+
+    // ---------- Users ----------
+    // each user can only read/write their own profile
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
     }
 
+    // keeps anonymous IDs unique
+    match /anonymousIds/{id} {
+      allow read, create: if signedIn();
+    }
+
+    // ---------- Teachers, courses, ratings ----------
+    match /teachers/{id} { allow read, create: if signedIn(); }
+    match /courses/{id}  { allow read, create: if signedIn(); }
+
+    match /ratings/{ratingId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && isValidRating(ratingId);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- Posts ----------
     match /posts/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null &&
+      allow read: if signedIn();
+      allow create: if signedIn() &&
         (request.resource.data.userId == request.auth.uid ||
          request.resource.data.userId == 'sample');
-      allow update: if request.auth != null &&
+      allow update: if signedIn() &&
         resource.data.userId == request.auth.uid &&
         request.resource.data.userId == resource.data.userId;
-      allow delete: if request.auth != null &&
+      allow delete: if signedIn() &&
         resource.data.userId == request.auth.uid;
     }
 
-    // ---------- NEW: comments, replies and Agree/Disagree votes ----------
-    function signedIn() { return request.auth != null; }
-    function postPath(postId) { return /databases/$(database)/documents/posts/$(postId); }
-    function isPostOwner(postId) { return get(postPath(postId)).data.userId == request.auth.uid; }
-    function myAnonymousId() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.anonymousId;
-    }
-    function isValidVote() {
-      return request.resource.data.value in ['agree', 'disagree'];
-    }
-
-    // Comments and replies (parentId = null for a comment, top-level comment id for a reply)
+    // ---------- Comments and replies ----------
+    // parentId = null for a comment, the top-level comment's id for a reply
     match /posts/{postId}/comments/{commentId} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -72,12 +76,14 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && (request.resource.data.parentId == null
             || get(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId)).data.parentId == null);
-      // no editing; delete only my own comment (the post owner may delete them when deleting the post)
+      // no editing; delete only my own comment (the post owner may delete
+      // them all when deleting the post)
       allow delete: if signedIn()
         && (resource.data.userId == request.auth.uid || isPostOwner(postId));
     }
 
-    // One vote per user per post: the doc id must be my uid
+    // ---------- Agree / Disagree on posts ----------
+    // one vote per user per post: the doc id must be my uid
     match /posts/{postId}/votes/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn()
@@ -88,7 +94,8 @@ service cloud.firestore {
       allow delete: if signedIn() && (uid == request.auth.uid || isPostOwner(postId));
     }
 
-    // One vote per user per comment: the doc id must be "<commentId>_<my uid>"
+    // ---------- Agree / Disagree on comments ----------
+    // one vote per user per comment: the doc id must be "<commentId>_<my uid>"
     match /posts/{postId}/commentVotes/{voteId} {
       allow read: if signedIn();
       allow create, update: if signedIn()
