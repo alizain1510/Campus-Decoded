@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/course_model.dart';
 import '../models/teacher_model.dart';
 import '../repositories/explore_repository.dart';
+import '../utils/rating_utils.dart';
 
 // Business logic for the Teacher profile: loads one teacher, their courses
 // and their ratings, and works out the 5★ ... 1★ breakdown.
@@ -40,9 +41,7 @@ class TeacherProfileController extends ChangeNotifier {
       teacher = TeacherModel(
         id: teacherId,
         name: name,
-        avgRating: ratings.isEmpty
-            ? 0
-            : ratings.reduce((a, b) => a + b) / ratings.length,
+        avgRating: averageRating(ratings),
         ratingCount: ratings.length,
         courseNames: courses.map((c) => c.name).toList(),
       );
@@ -70,14 +69,6 @@ class TeacherProfileController extends ChangeNotifier {
     return all.toList()..sort();
   }
 
-  // How many ratings have 5, 4, 3, 2 and 1 stars (index 0 = 5 stars).
-  // Half ratings are rounded: 4.5 counts as 5 stars, 3.5 as 4 stars.
-  List<int> get starCounts {
-    final counts = [0, 0, 0, 0, 0];
-    for (final rating in ratings) {
-      final stars = rating.round().clamp(1, 5);
-      counts[5 - stars]++;
-    }
-    return counts;
-  }
+  // How many ratings have 5, 4, 3, 2 and 1 stars (index 0 = 5 stars)
+  List<int> get starCounts => countStars(ratings);
 }

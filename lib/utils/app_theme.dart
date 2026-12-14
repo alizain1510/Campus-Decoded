@@ -4,6 +4,21 @@ import 'app_colors.dart';
 
 // Simple green & white theme used by the whole app.
 class AppTheme {
+  // White card with rounded corners and a very soft shadow (Stitch design)
+  static BoxDecoration cardDecoration() {
+    return BoxDecoration(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A202923),
+          blurRadius: 3,
+          offset: Offset(0, 1),
+        ),
+      ],
+    );
+  }
+
   static ThemeData get theme {
     return ThemeData(
       useMaterial3: true,

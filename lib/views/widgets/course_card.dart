@@ -7,7 +7,7 @@ import '../../utils/app_colors.dart';
 // credit hours, type, number of instructors and the average rating.
 class CourseCard extends StatelessWidget {
   final CourseGroupModel course;
-  final VoidCallback? onTap; // opens the course profile (added later)
+  final VoidCallback? onTap; // opens the course profile
 
   const CourseCard({super.key, required this.course, this.onTap});
 

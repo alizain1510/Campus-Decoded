@@ -15,8 +15,10 @@ class TeacherModel {
 
   int get courseCount => courseNames.length;
 
+  String get initials => initialsOf(name);
+
   // "Dr. Muhammad Farhan" -> "MF" (titles like Dr., Mr., Ms. are skipped)
-  String get initials {
+  static String initialsOf(String name) {
     const titles = ['dr', 'mr', 'ms', 'mrs', 'engr', 'prof', 'sir'];
     final words = name
         .split(RegExp(r'[\s.]+'))

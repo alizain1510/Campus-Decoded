@@ -9,6 +9,7 @@ import '../widgets/course_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/teacher_card.dart';
+import 'course_profile_screen.dart';
 import 'teacher_profile_screen.dart';
 
 // Explore tab: search box, All / Teachers / Courses tabs, and the
@@ -55,6 +56,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
           teacherName: teacher.name,
           user: widget.user,
         ),
+      ),
+    );
+  }
+
+  // Opens the course's profile on top of Explore (Back returns here)
+  void _openCourse(CourseGroupModel course) {
+    FocusScope.of(context).unfocus();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            CourseProfileScreen(courseName: course.name, user: widget.user),
       ),
     );
   }
@@ -255,7 +268,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   ];
 
   List<Widget> _courseCards(List<CourseGroupModel> courses) => [
-    for (final course in courses) CourseCard(course: course),
+    for (final course in courses)
+      CourseCard(course: course, onTap: () => _openCourse(course)),
   ];
 
   // ---------------- SMALL STATES ----------------

@@ -5,6 +5,7 @@ import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/validators.dart';
 import '../widgets/loading_button.dart';
+import '../widgets/page_app_bar.dart';
 
 class CreatePostScreen extends StatefulWidget {
   final UserModel user;
@@ -111,4 +112,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       ),
     );
   }
+}
+
+// Opens Create Post as its own page (used by the "Ask a Question" buttons on
+// the teacher and course profiles). The page closes itself after posting.
+void openAskPage(BuildContext context, UserModel user, String about) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (pageContext) => Scaffold(
+        appBar: PageAppBar(title: 'Ask about $about'),
+        body: CreatePostScreen(
+          user: user,
+          onPosted: () => Navigator.pop(pageContext),
+        ),
+      ),
+    ),
+  );
 }

@@ -3,6 +3,7 @@
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
+import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,6 +126,24 @@ void main() {
         ratingCount: 0,
       );
       expect(group.typeLabel, 'Lab');
+    });
+  });
+
+  group('Rating helpers', () {
+    test('average is 0 with no ratings', () {
+      expect(averageRating([]), 0);
+      expect(averageRating([4, 5, 3]), 4);
+    });
+
+    test('stars are counted with half ratings rounded up', () {
+      // index 0 = 5 stars ... index 4 = 1 star
+      expect(countStars([5, 4.5, 3.5, 1, 0.5]), [2, 1, 0, 0, 2]);
+    });
+
+    test('ratings text', () {
+      expect(ratingsText(0), 'No ratings yet');
+      expect(ratingsText(1), '1 rating');
+      expect(ratingsText(7), '7 ratings');
     });
   });
 }

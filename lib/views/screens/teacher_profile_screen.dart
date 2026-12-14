@@ -5,22 +5,32 @@ import '../../models/course_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_theme.dart';
+import '../../utils/rating_utils.dart';
+import '../widgets/error_retry.dart';
+import '../widgets/page_app_bar.dart';
 import '../widgets/rating_breakdown.dart';
 import '../widgets/stat_box.dart';
+import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
 
-// Teacher profile (opened from a teacher card on Explore): overall rating,
+// Teacher profile (opened from Explore or a course profile): overall rating,
 // star breakdown and the courses they teach. Data is in TeacherProfileController.
 class TeacherProfileScreen extends StatefulWidget {
   final String teacherId;
   final String teacherName; // shown in the top bar while loading
   final UserModel user; // the logged-in user (for "Ask a Question")
 
+  // Set when opened from a course profile, so tapping that same course
+  // goes back instead of opening it a second time
+  final String? fromCourseName;
+
   const TeacherProfileScreen({
     super.key,
     required this.teacherId,
     required this.teacherName,
     required this.user,
+    this.fromCourseName,
   });
 
   @override
@@ -43,17 +53,19 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     super.dispose();
   }
 
-  // Opens Create Post as its own page; it closes itself after posting
-  void _askQuestion() {
+  void _openCourse(CourseModel course) {
+    // We came from this course's page: just go back to it
+    if (course.name == widget.fromCourseName) {
+      Navigator.pop(context);
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (pageContext) => Scaffold(
-          appBar: _buildAppBar('Ask about ${widget.teacherName}'),
-          body: CreatePostScreen(
-            user: widget.user,
-            onPosted: () => Navigator.pop(pageContext),
-          ),
+        builder: (_) => CourseProfileScreen(
+          courseName: course.name,
+          user: widget.user,
+          fromTeacherId: widget.teacherId,
         ),
       ),
     );
@@ -66,27 +78,12 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
       builder: (context, _) {
         final teacher = _controller.teacher;
         return Scaffold(
-          appBar: _buildAppBar(teacher?.name ?? widget.teacherName),
+          appBar: PageAppBar(title: teacher?.name ?? widget.teacherName),
           body: _buildBody(),
           // Pinned button at the bottom (only once the teacher has loaded)
           bottomNavigationBar: teacher == null ? null : _buildAskButton(),
         );
       },
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(String title) {
-    return AppBar(
-      backgroundColor: AppColors.background,
-      surfaceTintColor: Colors.transparent,
-      foregroundColor: AppColors.textDark,
-      elevation: 0,
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-      ),
     );
   }
 
@@ -96,7 +93,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     }
     final teacher = _controller.teacher;
     if (_controller.errorMessage != null || teacher == null) {
-      return _buildError();
+      return ErrorRetry(
+        message: _controller.errorMessage ?? 'Something went wrong.',
+        onRetry: _controller.retry,
+      );
     }
 
     return RefreshIndicator(
@@ -132,7 +132,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(),
+      decoration: AppTheme.cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -209,7 +209,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                         ? '–'
                         : teacher.avgRating.toStringAsFixed(1),
                     valueSuffix: '/ 5.0',
-                    caption: _ratingsText(teacher.ratingCount),
+                    caption: ratingsText(teacher.ratingCount),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -231,11 +231,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
         ],
       ),
     );
-  }
-
-  String _ratingsText(int count) {
-    if (count == 0) return 'No ratings yet';
-    return count == 1 ? '1 rating' : '$count ratings';
   }
 
   // ---------------- COURSES ----------------
@@ -269,99 +264,115 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     );
   }
 
-  // One course: "C1" badge, name, Theory/Lab chip and details
+  // One course: "C1" badge, name, Theory/Lab chip and details.
+  // Tapping it opens the course profile.
   Widget _buildCourseRow(CourseModel course, int index) {
     final isFirst = index == 0;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isFirst
-                  ? AppColors.primaryDark
-                  : AppColors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'C${index + 1}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isFirst ? Colors.white : AppColors.textMedium,
-              ),
-            ),
+      decoration: AppTheme.cardDecoration(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _openCourse(course),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: _buildCourseRowContent(course, isFirst, index),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      course.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textDark,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryFixed,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        course.typeLabel,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onPrimaryFixed,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (course.details.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    course.details,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textMedium,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  // ---------------- BUTTON & STATES ----------------
+  Widget _buildCourseRowContent(CourseModel course, bool isFirst, int index) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isFirst
+                ? AppColors.primaryDark
+                : AppColors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            'C${index + 1}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: isFirst ? Colors.white : AppColors.textMedium,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    course.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryFixed,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      course.typeLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onPrimaryFixed,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (course.details.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(
+                  course.details,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textMedium,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.outline),
+      ],
+    );
+  }
+
+  // ---------------- BUTTON ----------------
 
   Widget _buildAskButton() {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: ElevatedButton.icon(
-          onPressed: _askQuestion,
+          onPressed: () =>
+              openAskPage(context, widget.user, widget.teacherName),
           icon: const Icon(Icons.lock_outline, size: 20),
           label: Text(
             'Ask an Anonymous Question about ${widget.teacherName}',
@@ -371,45 +382,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildError() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 40, color: AppColors.outline),
-            const SizedBox(height: 12),
-            Text(
-              _controller.errorMessage ?? 'Something went wrong.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMedium),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: _controller.retry,
-              child: const Text('Try Again'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0A202923),
-          blurRadius: 3,
-          offset: Offset(0, 1),
-        ),
-      ],
     );
   }
 }
