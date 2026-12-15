@@ -77,6 +77,20 @@ class Validators {
     return null;
   }
 
+  // Written review (optional): empty is fine (stars only); otherwise at
+  // least 5 characters and at most 1000 (the same limit is in the rules)
+  static const int maxReviewLength = 1000;
+
+  static String? reviewText(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return null;
+    if (text.length < 5) return 'Review is too short';
+    if (text.length > maxReviewLength) {
+      return 'Review is too long (max $maxReviewLength characters)';
+    }
+    return null;
+  }
+
   // Comments and replies: not empty, at most 1000 characters
   // (the same limit is in the Firestore rules)
   static const int maxCommentLength = 1000;

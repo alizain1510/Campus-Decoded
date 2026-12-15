@@ -44,17 +44,6 @@ class ExploreRepository {
     return snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
   }
 
-  // The rating values (e.g. 4.5) given to this teacher
-  Future<List<double>> getTeacherRatings(String teacherId) async {
-    final snapshot = await _db
-        .collection('ratings')
-        .where('teacherId', isEqualTo: teacherId)
-        .get();
-    return snapshot.docs
-        .map((doc) => (doc.data()['rating'] as num).toDouble())
-        .toList();
-  }
-
   // ---------------- ONE COURSE (Course profile) ----------------
 
   // Every offering of a course (one document per teacher), found by name
@@ -64,27 +53,5 @@ class ExploreRepository {
         .where('name', isEqualTo: name)
         .get();
     return snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
-  }
-
-  // The rating values of these course documents, grouped by course id.
-  // Firestore's whereIn allows at most 30 ids, so we ask in groups of 30.
-  Future<Map<String, List<double>>> getCourseRatings(
-    List<String> courseIds,
-  ) async {
-    final result = <String, List<double>>{};
-    for (int start = 0; start < courseIds.length; start += 30) {
-      final end = start + 30 < courseIds.length ? start + 30 : courseIds.length;
-      final snapshot = await _db
-          .collection('ratings')
-          .where('courseId', whereIn: courseIds.sublist(start, end))
-          .get();
-      for (final doc in snapshot.docs) {
-        final data = doc.data();
-        result
-            .putIfAbsent(data['courseId'] as String, () => [])
-            .add((data['rating'] as num).toDouble());
-      }
-    }
-    return result;
   }
 }

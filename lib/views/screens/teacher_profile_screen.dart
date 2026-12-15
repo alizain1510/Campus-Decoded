@@ -15,6 +15,8 @@ import '../widgets/page_app_bar.dart';
 import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
 import '../widgets/rating_sheet.dart';
+import '../widgets/reviews_section.dart';
+import '../widgets/segmented_tabs.dart';
 import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
 import 'course_profile_screen.dart';
@@ -50,10 +52,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = TeacherProfileController(
-      widget.teacherId,
-      userId: widget.user.id,
-    );
+    _controller = TeacherProfileController(widget.teacherId, user: widget.user);
     _controller.load();
   }
 
@@ -104,12 +103,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => RatingSheet(
-        title: 'Rate ${widget.teacherName}',
+        title: 'Review ${widget.teacherName}',
         targets: [
           RatingTarget(
             id: widget.teacherId,
             title: widget.teacherName,
-            myRating: _controller.myRating,
+            myRating: _controller.myStars,
+            myReview: _controller.myReview?.review ?? '',
           ),
         ],
       ),
@@ -117,12 +117,12 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     if (result == null || !mounted) return; // sheet closed
 
     try {
-      await _controller.saveMyRating(result.stars);
+      await _controller.saveMyRating(result.stars, result.review);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result.stars == null ? 'Rating removed' : 'Rating saved',
+            result.stars == null ? 'Review removed' : 'Review saved',
           ),
         ),
       );
@@ -194,18 +194,37 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
             for (int i = 0; i < _controller.courses.length; i++)
               _buildCourseRow(_controller.courses[i], i),
           const SizedBox(height: 20),
-          TaggedPostsSection(
-            title: 'Posts about ${teacher.name}',
-            posts: _controller.posts,
-            user: widget.user,
-            emptyText:
-                'No posts about ${teacher.name} yet. Ask the first '
-                'anonymous question below.',
-            // every post here is about this teacher, so only the
-            // course tag opens another page
-            onCourseTap: (post) => _openCourse(post.tag.courseName!),
-            onPostTap: _openPost,
+          // Posts / Reviews tabs (Stitch design)
+          SegmentedTabs(
+            labels: [
+              'Posts (${_controller.posts.length})',
+              'Reviews (${_controller.reviews.length})',
+            ],
+            selectedIndex: _controller.tabIndex,
+            onChanged: _controller.selectTab,
           ),
+          const SizedBox(height: 12),
+          if (_controller.tabIndex == 1)
+            ReviewsSection(
+              reviews: _controller.reviews,
+              userId: widget.user.id,
+              emptyText:
+                  'No written reviews of ${teacher.name} yet. Tap '
+                  '"Review" below to rate and review anonymously.',
+            )
+          else
+            TaggedPostsSection(
+              title: 'Posts about ${teacher.name}',
+              posts: _controller.posts,
+              user: widget.user,
+              emptyText:
+                  'No posts about ${teacher.name} yet. Ask the first '
+                  'anonymous question below.',
+              // every post here is about this teacher, so only the
+              // course tag opens another page
+              onCourseTap: (post) => _openCourse(post.tag.courseName!),
+              onPostTap: _openPost,
+            ),
         ],
       ),
     );
@@ -457,9 +476,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   // ---------------- BUTTON ----------------
 
   Widget _buildAskButton() {
-    final myRating = _controller.myRating;
+    final myRating = _controller.myStars;
     return ProfileActionBar(
-      rateLabel: myRating == null ? 'Rate' : 'You: $myRating★',
+      rateLabel: myRating == null ? 'Review' : 'You: $myRating★',
       onRate: _controller.isSavingRating ? null : _rate,
       onAsk: _askQuestion,
     );

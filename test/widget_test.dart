@@ -4,6 +4,7 @@ import 'package:campus_decoded/models/comment_model.dart';
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/post_tag_model.dart';
+import 'package:campus_decoded/models/review_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
 import 'package:campus_decoded/models/vote_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
@@ -12,6 +13,7 @@ import 'package:campus_decoded/views/widgets/comment_tile.dart';
 import 'package:campus_decoded/views/widgets/feed_actions.dart';
 import 'package:campus_decoded/views/widgets/profile_action_bar.dart';
 import 'package:campus_decoded/views/widgets/rating_sheet.dart';
+import 'package:campus_decoded/views/widgets/reviews_section.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
 import 'package:campus_decoded/views/widgets/vote_bar.dart';
 import 'package:flutter/material.dart';
@@ -434,18 +436,23 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      final save = find.widgetWithText(ElevatedButton, 'Save Rating');
+      final save = find.widgetWithText(ElevatedButton, 'Post Review');
       expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
 
       await tester.tap(find.byTooltip('4 stars'));
       await tester.pump();
       expect(find.text('Very good'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '  Clear lectures.  ');
+      await tester.pump();
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
 
       final saved = result();
       expect(saved?.targetId, 't1');
       expect(saved?.stars, 4);
+      expect(saved?.review, 'Clear lectures.'); // trimmed
     });
 
     testWidgets('a course with several teachers asks which one first', (
@@ -462,9 +469,11 @@ void main() {
       expect(find.byTooltip('1 star'), findsNothing); // no stars yet
       await tester.tap(find.text('Ms. Sara'));
       await tester.pump();
-      expect(find.text('Update Rating'), findsOneWidget); // she rated before
+      expect(find.text('Update Review'), findsOneWidget); // she rated before
 
-      await tester.tap(find.text('Remove my rating'));
+      await tester.ensureVisible(find.text('Remove my rating and review'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove my rating and review'));
       await tester.pumpAndSettle();
       final removed = result();
       expect(removed?.targetId, 'c2');
@@ -541,5 +550,66 @@ void main() {
     await tester.tap(find.byIcon(Icons.chat_bubble_outline));
     expect(tapped, [VoteSummary.agree, VoteSummary.disagree]);
     expect(opened, 1);
+  });
+
+  group('Reviews', () {
+    ReviewModel review(String id, String text, int day) => ReviewModel(
+      id: id,
+      userId: 'u_$id',
+      anonymousId: 'Student-$id',
+      rating: 4,
+      review: text,
+      updatedAt: DateTime(2026, 1, day),
+    );
+
+    test('only reviews with text are listed, newest first', () {
+      final list = ReviewModel.writtenReviews([
+        review('a', 'Good teacher', 1),
+        review('b', '   ', 5), // stars only
+        review('c', 'Hard exams', 3),
+      ]);
+      expect(list.map((r) => r.id), ['c', 'a']);
+    });
+
+    test('review text is optional but not too short or too long', () {
+      expect(Validators.reviewText(''), isNull);
+      expect(Validators.reviewText('ok'), isNotNull);
+      expect(Validators.reviewText('Clear lectures'), isNull);
+      expect(Validators.reviewText('a' * 1001), isNotNull);
+    });
+
+    testWidgets('reviews fit on a 360px screen with big text', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 640),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: ReviewsSection(
+                  reviews: [
+                    review('me', 'Explains every topic with examples.', 2),
+                    review('x', 'Strict about attendance.', 1),
+                  ],
+                  userId: 'u_me',
+                  emptyText: 'No reviews yet',
+                  chipOf: (_) => 'Dr. Muhammad Abdullah Khan Niazi',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Student-me'), findsOneWidget);
+      expect(find.text('You'), findsOneWidget); // my own review
+      expect(find.text('Explains every topic with examples.'), findsOneWidget);
+      expect(tester.takeException(), isNull); // no overflow error
+    });
   });
 }

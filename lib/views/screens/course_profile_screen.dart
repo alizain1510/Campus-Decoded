@@ -16,6 +16,8 @@ import '../widgets/page_app_bar.dart';
 import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
 import '../widgets/rating_sheet.dart';
+import '../widgets/reviews_section.dart';
+import '../widgets/segmented_tabs.dart';
 import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
 import 'create_post_screen.dart';
@@ -50,10 +52,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = CourseProfileController(
-      widget.courseName,
-      userId: widget.user.id,
-    );
+    _controller = CourseProfileController(widget.courseName, user: widget.user);
     _controller.load();
   }
 
@@ -108,7 +107,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => RatingSheet(
-        title: 'Rate ${widget.courseName}',
+        title: 'Review ${widget.courseName}',
         pickLabel: 'Which teacher did you take it with?',
         targets: [
           for (final offering in offerings)
@@ -116,7 +115,8 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
               id: offering.id,
               title: offering.teacherName,
               subtitle: offering.typeLabel,
-              myRating: _controller.myRatings[offering.id],
+              myRating: _controller.myReviewOf(offering.id)?.stars,
+              myReview: _controller.myReviewOf(offering.id)?.review ?? '',
             ),
         ],
       ),
@@ -124,12 +124,16 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
     if (result == null || !mounted) return; // sheet closed
 
     try {
-      await _controller.saveMyRating(result.targetId, result.stars);
+      await _controller.saveMyRating(
+        result.targetId,
+        result.stars,
+        result.review,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result.stars == null ? 'Rating removed' : 'Rating saved',
+            result.stars == null ? 'Review removed' : 'Review saved',
           ),
         ),
       );
@@ -195,19 +199,40 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
           for (final offering in course.offerings)
             _buildInstructorRow(offering),
           const SizedBox(height: 20),
-          TaggedPostsSection(
-            title: 'Student Discussions',
-            posts: _controller.posts,
-            user: widget.user,
-            emptyText:
-                'No posts about ${course.name} yet. Ask the first '
-                'anonymous question below.',
-            // every post here is about this course, so only the
-            // teacher tag opens another page
-            onTeacherTap: (post) =>
-                _openTeacher(post.tag.teacherId!, post.tag.teacherName!),
-            onPostTap: _openPost,
+          // Posts / Reviews tabs (Stitch design)
+          SegmentedTabs(
+            labels: [
+              'Posts (${_controller.posts.length})',
+              'Reviews (${_controller.reviews.length})',
+            ],
+            selectedIndex: _controller.tabIndex,
+            onChanged: _controller.selectTab,
           ),
+          const SizedBox(height: 12),
+          if (_controller.tabIndex == 1)
+            ReviewsSection(
+              reviews: _controller.reviews,
+              userId: widget.user.id,
+              emptyText:
+                  'No written reviews of ${course.name} yet. Tap '
+                  '"Review" below to rate and review anonymously.',
+              // which teacher's section the review is about
+              chipOf: _controller.teacherNameOf,
+            )
+          else
+            TaggedPostsSection(
+              title: 'Student Discussions',
+              posts: _controller.posts,
+              user: widget.user,
+              emptyText:
+                  'No posts about ${course.name} yet. Ask the first '
+                  'anonymous question below.',
+              // every post here is about this course, so only the
+              // teacher tag opens another page
+              onTeacherTap: (post) =>
+                  _openTeacher(post.tag.teacherId!, post.tag.teacherName!),
+              onPostTap: _openPost,
+            ),
         ],
       ),
     );
@@ -409,7 +434,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
         ? 'No ratings yet'
         : '${offering.avgRating.toStringAsFixed(1)} · '
               '${ratingsText(offering.ratingCount)}';
-    final myStars = _controller.myRatings[offering.id];
+    final myStars = _controller.myReviewOf(offering.id)?.stars;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -552,7 +577,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
 
   Widget _buildAskButton() {
     return ProfileActionBar(
-      rateLabel: 'Rate',
+      rateLabel: 'Review',
       onRate: _controller.isSavingRating ? null : _rate,
       onAsk: _askQuestion,
     );

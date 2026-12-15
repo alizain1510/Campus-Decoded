@@ -12,17 +12,23 @@ service cloud.firestore {
     function isValidVote() {
       return request.resource.data.value in ['agree', 'disagree'];
     }
-    // One rating per student per teacher or course, 1 to 5 stars.
-    // The doc id must be "<my uid>_<teacherId or courseId>".
+    // One rating per student per teacher or course, 1 to 5 stars, with an
+    // optional written review (at most 1000 characters).
+    // The doc id must be "<my uid>_<teacherId or courseId>", the anonymousId
+    // must be my own and updatedAt must be the server time.
     function isValidRating(ratingId) {
       let d = request.resource.data;
+      let base = ['userId', 'anonymousId', 'rating', 'updatedAt'];
       return d.userId == request.auth.uid
+        && d.anonymousId == myAnonymousId()
+        && d.updatedAt == request.time
         && d.rating is number && d.rating >= 1 && d.rating <= 5
-        && ((d.keys().hasAll(['userId', 'teacherId', 'rating'])
-             && d.keys().hasOnly(['userId', 'teacherId', 'rating'])
+        && (!('review' in d) || (d.review is string && d.review.size() <= 1000))
+        && ((d.keys().hasAll(base.concat(['teacherId']))
+             && d.keys().hasOnly(base.concat(['teacherId', 'review']))
              && ratingId == request.auth.uid + '_' + d.teacherId)
-         || (d.keys().hasAll(['userId', 'courseId', 'rating'])
-             && d.keys().hasOnly(['userId', 'courseId', 'rating'])
+         || (d.keys().hasAll(base.concat(['courseId']))
+             && d.keys().hasOnly(base.concat(['courseId', 'review']))
              && ratingId == request.auth.uid + '_' + d.courseId));
     }
 

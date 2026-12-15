@@ -2,27 +2,30 @@ import 'package:flutter/foundation.dart';
 
 import '../models/course_model.dart';
 import '../models/post_model.dart';
+import '../models/review_model.dart';
 import '../models/teacher_model.dart';
+import '../models/user_model.dart';
 import '../repositories/explore_repository.dart';
 import '../repositories/post_repository.dart';
 import '../repositories/rating_repository.dart';
 import '../utils/rating_utils.dart';
 
-// Business logic for the Teacher profile: loads one teacher, their courses
-// and their ratings, and works out the 5★ ... 1★ breakdown.
+// Business logic for the Teacher profile: loads one teacher, their courses,
+// ratings, written reviews and tagged posts, works out the 5★ ... 1★
+// breakdown, and saves my own rating / review.
 class TeacherProfileController extends ChangeNotifier {
   final String teacherId;
-  final String userId; // the logged-in student (for their own rating)
+  final UserModel user; // the logged-in student (for their own review)
 
-  TeacherProfileController(this.teacherId, {required this.userId});
+  TeacherProfileController(this.teacherId, {required this.user});
 
   final ExploreRepository _repository = ExploreRepository.instance;
 
   TeacherModel? teacher;
   List<CourseModel> courses = [];
-  List<double> ratings = [];
+  List<ReviewModel> allRatings = []; // every rating, with or without text
   List<PostModel> posts = []; // posts tagged with this one, newest first
-  int? myRating; // my stars for this teacher, null if not rated
+  ReviewModel? myReview; // my rating (and text), null if not rated
   bool isLoading = true;
   String? errorMessage;
 
@@ -36,9 +39,12 @@ class TeacherProfileController extends ChangeNotifier {
       }
       final name = data['name'] as String;
       final courseData = await _repository.getCoursesOfTeacher(teacherId);
-      ratings = await _repository.getTeacherRatings(teacherId);
+      allRatings = await RatingRepository.instance.getTeacherRatings(teacherId);
       posts = await PostRepository.instance.getPostsAboutTeacher(teacherId);
-      myRating = await RatingRepository.instance.getMyRating(userId, teacherId);
+      // my own rating is one of them: its id is "<my uid>_<teacherId>"
+      myReview = allRatings
+          .where((r) => r.id == '${user.id}_$teacherId')
+          .firstOrNull;
 
       courses =
           courseData
@@ -68,6 +74,14 @@ class TeacherProfileController extends ChangeNotifier {
     await load();
   }
 
+  // The star values, e.g. [5.0, 4.0, 4.5]
+  List<double> get ratings => allRatings.map((r) => r.rating).toList();
+
+  // Only the ratings that have written text, newest first
+  List<ReviewModel> get reviews => ReviewModel.writtenReviews(allRatings);
+
+  int? get myStars => myReview?.stars;
+
   // Programs this teacher teaches, e.g. ['BCS', 'BSE']
   List<String> get programs {
     final all = <String>{};
@@ -80,21 +94,30 @@ class TeacherProfileController extends ChangeNotifier {
   // How many ratings have 5, 4, 3, 2 and 1 stars (index 0 = 5 stars)
   List<int> get starCounts => countStars(ratings);
 
-  // ---------------- MY RATING ----------------
+  // ---------------- POSTS / REVIEWS TABS ----------------
+
+  int tabIndex = 0; // 0 = Posts, 1 = Reviews
+
+  void selectTab(int index) {
+    tabIndex = index;
+    notifyListeners();
+  }
+
+  // ---------------- MY RATING & REVIEW ----------------
 
   bool isSavingRating = false;
 
-  // stars null removes my rating. Reloads the page so the average,
-  // the breakdown and my rating are up to date.
-  Future<void> saveMyRating(int? stars) async {
+  // stars null removes my rating (and review). Reloads the page so the
+  // average, the breakdown and the reviews are up to date.
+  Future<void> saveMyRating(int? stars, String review) async {
     isSavingRating = true;
     notifyListeners();
     try {
       final repository = RatingRepository.instance;
       if (stars == null) {
-        await repository.deleteMyRating(userId, teacherId);
+        await repository.deleteMyRating(user.id, teacherId);
       } else {
-        await repository.rateTeacher(userId, teacherId, stars);
+        await repository.rateTeacher(user, teacherId, stars, review);
       }
       await load();
     } finally {
