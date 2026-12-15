@@ -12,6 +12,8 @@ class ReviewsSection extends StatelessWidget {
   final String userId; // to mark my own review with "You"
   final String emptyText;
   final String Function(ReviewModel review)? chipOf; // e.g. the teacher
+  // Report a review (only offered on other people's reviews)
+  final void Function(ReviewModel review)? onReport;
 
   const ReviewsSection({
     super.key,
@@ -19,6 +21,7 @@ class ReviewsSection extends StatelessWidget {
     required this.userId,
     required this.emptyText,
     this.chipOf,
+    this.onReport,
   });
 
   @override
@@ -88,6 +91,9 @@ class ReviewsSection extends StatelessWidget {
               review: review,
               isMine: review.userId == userId,
               chipLabel: chipOf?.call(review),
+              onReport: onReport == null || review.userId == userId
+                  ? null
+                  : () => onReport!(review),
             ),
       ],
     );

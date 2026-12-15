@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../models/post_model.dart';
+import '../../models/report_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_theme.dart';
 import 'post_card.dart';
+import 'report_sheet.dart';
 
 // "Posts about ..." on the teacher and course profiles: a heading with the
 // number of posts, then the posts (or a message when there are none).
@@ -89,6 +91,8 @@ class TaggedPostsSection extends StatelessWidget {
             PostCard(
               post: post,
               isMine: post.userId == user.id,
+              onReport: () =>
+                  reportContent(context, user, ReportTarget.post(post)),
               onTap: () => onPostTap(post),
               onTeacherTap: onTeacherTap == null
                   ? null

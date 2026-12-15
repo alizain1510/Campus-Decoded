@@ -38,8 +38,12 @@ class _LoginScreenState extends State<LoginScreen> {
         _passwordController.text,
       );
       if (!mounted) return;
-      // Go to home and pass the logged-in user along
-      Navigator.pushReplacementNamed(context, '/home', arguments: user);
+      // Admin Panel for the admin, Home for students (with the user)
+      Navigator.pushReplacementNamed(
+        context,
+        user.isAdmin ? '/admin' : '/home',
+        arguments: user,
+      );
     } on EmailNotVerifiedException {
       if (!mounted) return;
       _showNotVerifiedDialog();

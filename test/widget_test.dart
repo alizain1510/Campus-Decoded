@@ -4,17 +4,23 @@ import 'package:campus_decoded/models/comment_model.dart';
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/post_tag_model.dart';
+import 'package:campus_decoded/models/notice_model.dart';
+import 'package:campus_decoded/models/post_model.dart';
 import 'package:campus_decoded/models/rating_details_model.dart';
+import 'package:campus_decoded/models/report_model.dart';
 import 'package:campus_decoded/models/review_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
 import 'package:campus_decoded/models/vote_model.dart';
 import 'package:campus_decoded/utils/rating_utils.dart';
 import 'package:campus_decoded/utils/validators.dart';
 import 'package:campus_decoded/views/widgets/comment_tile.dart';
+import 'package:campus_decoded/views/widgets/admin_report_card.dart';
 import 'package:campus_decoded/views/widgets/feed_actions.dart';
+import 'package:campus_decoded/views/widgets/post_card.dart';
 import 'package:campus_decoded/views/widgets/profile_action_bar.dart';
 import 'package:campus_decoded/views/widgets/rating_sheet.dart';
 import 'package:campus_decoded/views/widgets/rating_factors_card.dart';
+import 'package:campus_decoded/views/widgets/report_sheet.dart';
 import 'package:campus_decoded/views/widgets/reviews_section.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
 import 'package:campus_decoded/views/widgets/vote_bar.dart';
@@ -741,6 +747,173 @@ void main() {
         ),
       );
       expect(find.text('What students say'), findsNothing);
+    });
+  });
+
+  group('Reports and admin', () {
+    ReportModel report(
+      String reporter,
+      String target,
+      String reason,
+      int minute, {
+      String status = ReportStatus.open,
+    }) => ReportModel(
+      id: '${reporter}_$target',
+      reporterId: reporter,
+      type: 'post',
+      targetId: target,
+      postId: target,
+      ownerId: 'u9',
+      ownerAnonymousId: 'anonymous12345',
+      content: 'A rude post about a teacher',
+      reason: reason,
+      status: status,
+      createdAt: DateTime(2026, 12, 1, 10, minute),
+    );
+
+    test('reports about the same item are grouped, newest first', () {
+      final groups = ReportGroup.build([
+        report('a', 'p1', 'Spam', 1),
+        report('b', 'p2', 'Other', 5, status: ReportStatus.dismissed),
+        report('c', 'p1', 'Spam', 3),
+        report('d', 'p1', 'Hate speech', 2),
+      ]);
+      expect(groups.map((g) => g.targetId), ['p2', 'p1']);
+      final p1 = groups[1];
+      expect(p1.reports.length, 3);
+      expect(p1.reasonCounts, {'Spam': 2, 'Hate speech': 1});
+      expect(p1.isOpen, isTrue);
+      expect(groups[0].isOpen, isFalse);
+      expect(ReportStatus.label(groups[0].status), 'Dismissed');
+    });
+
+    test('"admin" is accepted on the login form', () {
+      expect(Validators.email('admin'), isNull);
+      expect(Validators.email(' Admin '), isNull);
+      expect(Validators.isAdminUsername('administrator'), isFalse);
+      expect(Validators.email('notanemail'), isNotNull);
+      expect(Validators.adminMessage('  '), isNotNull);
+      expect(Validators.adminMessage('Please be respectful.'), isNull);
+    });
+
+    test('notice titles', () {
+      expect(
+        NoticeModel(id: 'n', userId: 'u', type: 'warning', message: '').title,
+        'Warning from the admin',
+      );
+      expect(
+        NoticeModel(
+          id: 'n',
+          userId: 'u',
+          type: 'removed',
+          message: '',
+          contentType: 'review',
+        ).title,
+        'Your review was removed',
+      );
+    });
+
+    testWidgets('Report is only offered on other people\'s posts', (
+      tester,
+    ) async {
+      final post = PostModel(
+        id: 'p1',
+        userId: 'u2',
+        anonymousId: 'anonymous22222',
+        content: 'Hello everyone',
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      int reports = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                PostCard(post: post, onReport: () => reports++),
+                PostCard(post: post, isMine: true, onReport: () => reports++),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byTooltip('More'), findsOneWidget); // not on my post
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report'));
+      await tester.pumpAndSettle();
+      expect(reports, 1);
+    });
+
+    testWidgets('report sheet needs a reason', (tester) async {
+      String? reason;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async {
+                reason = await showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const ReportSheet(type: 'post'),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final send = find.widgetWithText(ElevatedButton, 'Send Report');
+      expect(tester.widget<ElevatedButton>(send).onPressed, isNull);
+      await tester.tap(find.text('Hate speech'));
+      await tester.pump();
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(reason, 'Hate speech');
+    });
+
+    testWidgets('admin report card fits on 360px with big text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final group = ReportGroup.build([
+        report('a', 'p1', 'Inappropriate or offensive', 1),
+        report('b', 'p1', 'Harassment or bullying', 2),
+      ]).single;
+      String? tapped;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 900),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: AdminReportCard(
+                  group: group,
+                  isBusy: false,
+                  onWarn: () => tapped = 'warn',
+                  onRemove: () => tapped = 'remove',
+                  onRemoveUser: () => tapped = 'user',
+                  onDismiss: () => tapped = 'dismiss',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Reported 2 times'), findsOneWidget);
+      expect(find.text('By anonymous12345'), findsOneWidget);
+      await tester.tap(find.text('Remove user'));
+      expect(tapped, 'user');
+      expect(tester.takeException(), isNull); // no overflow error
     });
   });
 }

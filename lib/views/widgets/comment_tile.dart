@@ -15,6 +15,7 @@ class CommentTile extends StatelessWidget {
   final bool isPostAuthor;
   final VoidCallback onReply;
   final VoidCallback? onDelete; // only for my own comments
+  final VoidCallback? onReport; // only for other people's comments
   final VoteSummary votes;
   final void Function(String value) onVote;
   final bool isSavingVote;
@@ -26,6 +27,7 @@ class CommentTile extends StatelessWidget {
     required this.isPostAuthor,
     required this.onReply,
     this.onDelete,
+    this.onReport,
     required this.votes,
     required this.onVote,
     this.isSavingVote = false,
@@ -102,6 +104,17 @@ class CommentTile extends StatelessWidget {
                   tooltip: 'Delete',
                   icon: const Icon(
                     Icons.delete_outline,
+                    size: 18,
+                    color: AppColors.textGrey,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              if (onReport != null)
+                IconButton(
+                  onPressed: onReport,
+                  tooltip: 'Report',
+                  icon: const Icon(
+                    Icons.flag_outlined,
                     size: 18,
                     color: AppColors.textGrey,
                   ),

@@ -11,6 +11,15 @@ class Validators {
         value.length > universityDomain.length; // something before the @
   }
 
+  // Typing "admin" on the Login screen signs in to this account. The
+  // password is only stored in Firebase Authentication, never in the app,
+  // and the account must also have a document in "admins".
+  static const String adminUsername = 'admin';
+  static const String adminEmail = 'admin@campus-decoded.firebaseapp.com';
+
+  static bool isAdminUsername(String value) =>
+      value.trim().toLowerCase() == adminUsername;
+
   static String? name(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your name';
@@ -18,11 +27,12 @@ class Validators {
     return null;
   }
 
-  // Login: any email format
+  // Login: any email format, or "admin"
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Please enter your email';
     }
+    if (isAdminUsername(value)) return null;
     if (!value.contains('@') || !value.contains('.')) {
       return 'Enter a valid email';
     }
@@ -62,6 +72,19 @@ class Validators {
   static String? confirmPassword(String? value, String password) {
     if (value != password) {
       return 'Passwords do not match';
+    }
+    return null;
+  }
+
+  // Admin's warning / removal message to a student
+  static const int maxAdminMessageLength = 500;
+
+  static String? adminMessage(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Please write a message';
+    }
+    if (value.trim().length > maxAdminMessageLength) {
+      return 'Message is too long (max $maxAdminMessageLength characters)';
     }
     return null;
   }

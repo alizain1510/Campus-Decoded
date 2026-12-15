@@ -6,6 +6,7 @@ import 'firebase_options.dart';
 import 'models/user_model.dart';
 import 'services/notification_service.dart';
 import 'utils/app_theme.dart';
+import 'views/screens/admin_panel_screen.dart';
 import 'views/screens/forgot_password_screen.dart';
 import 'views/screens/home_screen.dart';
 import 'views/screens/login_screen.dart';
@@ -49,6 +50,10 @@ class CampusDecodedApp extends StatelessWidget {
         ),
         // Login / Splash send the logged-in user as the argument
         '/home': (context) => HomeScreen(
+          user: ModalRoute.of(context)!.settings.arguments as UserModel,
+        ),
+        // Login / Splash send the admin here instead of Home
+        '/admin': (context) => AdminPanelScreen(
           user: ModalRoute.of(context)!.settings.arguments as UserModel,
         ),
       },

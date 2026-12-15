@@ -12,12 +12,14 @@ class ReviewCard extends StatelessWidget {
   final ReviewModel review;
   final bool isMine;
   final String? chipLabel;
+  final VoidCallback? onReport; // other people's reviews only
 
   const ReviewCard({
     super.key,
     required this.review,
     this.isMine = false,
     this.chipLabel,
+    this.onReport,
   });
 
   @override
@@ -121,6 +123,17 @@ class ReviewCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (onReport != null)
+                IconButton(
+                  onPressed: onReport,
+                  tooltip: 'Report',
+                  icon: const Icon(
+                    Icons.flag_outlined,
+                    size: 18,
+                    color: AppColors.textGrey,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
           const SizedBox(height: 10),

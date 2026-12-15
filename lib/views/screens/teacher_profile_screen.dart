@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/teacher_profile_controller.dart';
 import '../../models/course_model.dart';
 import '../../models/post_model.dart';
+import '../../models/report_model.dart';
 import '../../models/post_tag_model.dart';
 import '../../models/rating_details_model.dart';
 import '../../models/teacher_model.dart';
@@ -21,6 +22,7 @@ import '../widgets/reviews_section.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/stat_box.dart';
 import '../widgets/tagged_posts_section.dart';
+import '../widgets/report_sheet.dart';
 import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
 import 'post_details_screen.dart';
@@ -220,6 +222,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
             ReviewsSection(
               reviews: _controller.reviews,
               userId: widget.user.id,
+              onReport: (review) => reportContent(
+                context,
+                widget.user,
+                ReportTarget.review(review),
+              ),
               emptyText:
                   'No reviews of ${teacher.name} yet. Tap '
                   '"Review" below to rate and review anonymously.',

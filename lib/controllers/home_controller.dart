@@ -4,6 +4,7 @@ import '../models/post_model.dart';
 import '../models/user_model.dart';
 import '../models/vote_model.dart';
 import '../repositories/comment_repository.dart';
+import '../repositories/notice_repository.dart';
 import '../repositories/post_repository.dart';
 import '../repositories/seed_repository.dart';
 import '../repositories/user_repository.dart';
@@ -90,6 +91,11 @@ class HomeController extends ChangeNotifier {
   }
 
   // Edit / Delete only appear on (and only work for) the user's own posts
+  // How many admin messages (Activity tab) I have not seen yet
+  Future<int> getUnreadNoticeCount() {
+    return NoticeRepository.instance.getUnreadCount(user.id);
+  }
+
   bool isMine(PostModel post) => post.userId == user.id;
 
   Future<void> updatePost(PostModel post, String newContent) async {

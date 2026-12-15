@@ -43,6 +43,30 @@ class UserRepository {
     }, SetOptions(merge: true));
   }
 
+  // true if this account has a document in "admins" (added by hand in the
+  // Firebase console). Any error counts as "not an admin".
+  Future<bool> isAdmin(String uid) async {
+    try {
+      final doc = await _db.collection('admins').doc(uid).get();
+      return doc.exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // true if the admin removed this student
+  Future<bool> isRemoved(String uid) async {
+    final doc = await _db.collection('bannedUsers').doc(uid).get();
+    return doc.exists;
+  }
+
+  // Remembers when the student last opened the app (admin "active users")
+  Future<void> markActive(String uid) async {
+    await _db.collection('users').doc(uid).set({
+      'lastActiveAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   // Makes an ID like anonymous48371 and reserves it so nobody else gets it
   Future<String> _generateAnonymousId() async {
     final random = Random();

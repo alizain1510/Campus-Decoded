@@ -6,6 +6,14 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function postPath(postId) { return /databases/$(database)/documents/posts/$(postId); }
     function isPostOwner(postId) { return get(postPath(postId)).data.userId == request.auth.uid; }
+    // An admin has a document admins/{uid} (added by hand in the console)
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // A student removed by the admin can no longer write anything
+    function canWrite() {
+      return signedIn() && !exists(/databases/$(database)/documents/bannedUsers/$(request.auth.uid));
+    }
     function myAnonymousId() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.anonymousId;
     }
@@ -53,6 +61,12 @@ service cloud.firestore {
     // each user can only read/write their own profile
     match /users/{uid} {
       allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin(); // admin panel counts students
+    }
+
+    // an admin can only check their own admin document
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
     }
 
     // keeps anonymous IDs unique
@@ -66,28 +80,28 @@ service cloud.firestore {
 
     match /ratings/{ratingId} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && isValidRating(ratingId);
-      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if canWrite() && isValidRating(ratingId);
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // ---------- Posts ----------
     match /posts/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() &&
+      allow create: if canWrite() &&
         (request.resource.data.userId == request.auth.uid ||
          request.resource.data.userId == 'sample');
-      allow update: if signedIn() &&
+      allow update: if canWrite() &&
         resource.data.userId == request.auth.uid &&
         request.resource.data.userId == resource.data.userId;
       allow delete: if signedIn() &&
-        resource.data.userId == request.auth.uid;
+        (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // ---------- Comments and replies ----------
     // parentId = null for a comment, the top-level comment's id for a reply
     match /posts/{postId}/comments/{commentId} {
       allow read: if signedIn();
-      allow create: if signedIn()
+      allow create: if canWrite()
         && exists(postPath(postId))
         && request.resource.data.keys().hasAll(['userId', 'anonymousId', 'content', 'createdAt', 'parentId'])
         && request.resource.data.keys().hasOnly(['userId', 'anonymousId', 'content', 'createdAt', 'parentId'])
@@ -100,35 +114,89 @@ service cloud.firestore {
         && (request.resource.data.parentId == null
             || get(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId)).data.parentId == null);
       // no editing; delete only my own comment (the post owner may delete
-      // them all when deleting the post)
+      // them all when deleting the post, the admin when removing content)
       allow delete: if signedIn()
-        && (resource.data.userId == request.auth.uid || isPostOwner(postId));
+        && (resource.data.userId == request.auth.uid || isPostOwner(postId) || isAdmin());
     }
 
     // ---------- Agree / Disagree on posts ----------
     // one vote per user per post: the doc id must be my uid
     match /posts/{postId}/votes/{uid} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow create, update: if canWrite()
         && uid == request.auth.uid
         && exists(postPath(postId))
         && request.resource.data.keys().hasOnly(['value'])
         && isValidVote();
-      allow delete: if signedIn() && (uid == request.auth.uid || isPostOwner(postId));
+      allow delete: if signedIn() && (uid == request.auth.uid || isPostOwner(postId) || isAdmin());
     }
 
     // ---------- Agree / Disagree on comments ----------
     // one vote per user per comment: the doc id must be "<commentId>_<my uid>"
     match /posts/{postId}/commentVotes/{voteId} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow create, update: if canWrite()
         && voteId == request.resource.data.commentId + '_' + request.auth.uid
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.keys().hasOnly(['commentId', 'userId', 'value'])
         && isValidVote()
         && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.commentId));
       allow delete: if signedIn()
-        && (resource.data.userId == request.auth.uid || isPostOwner(postId));
+        && (resource.data.userId == request.auth.uid || isPostOwner(postId) || isAdmin());
+    }
+
+    // ---------- Reports ----------
+    // One report per student per post / comment / review: the doc id must be
+    // "<my uid>_<targetId>". ownerId, ownerAnonymousId and content must match
+    // the reported item, so the admin always acts on the real author.
+    function reportedItem(d) {
+      return d.type == 'post'
+        ? get(/databases/$(database)/documents/posts/$(d.targetId)).data
+        : d.type == 'comment'
+          ? get(/databases/$(database)/documents/posts/$(d.postId)/comments/$(d.targetId)).data
+          : get(/databases/$(database)/documents/ratings/$(d.targetId)).data;
+    }
+    function isValidReport(reportId) {
+      let d = request.resource.data;
+      let item = reportedItem(d);
+      return reportId == request.auth.uid + '_' + d.targetId
+        && d.keys().hasAll(['reporterId', 'type', 'targetId', 'ownerId', 'ownerAnonymousId', 'content', 'reason', 'createdAt', 'status'])
+        && d.keys().hasOnly(['reporterId', 'type', 'targetId', 'postId', 'ownerId', 'ownerAnonymousId', 'content', 'reason', 'createdAt', 'status'])
+        && d.reporterId == request.auth.uid
+        && d.type in ['post', 'comment', 'review']
+        && d.reason in ['Spam', 'Harassment or bullying', 'Hate speech', 'Inappropriate or offensive', 'False information', 'Other']
+        && d.status == 'open'
+        && d.createdAt == request.time
+        && d.ownerId == item.userId
+        && d.ownerId != request.auth.uid
+        && d.ownerAnonymousId == item.get('anonymousId', '')
+        && d.content == (d.type == 'review' ? item.get('review', '') : item.content);
+    }
+    match /reports/{reportId} {
+      // a student may only check whether they already reported something
+      allow get: if signedIn()
+        && (resource == null || resource.data.reporterId == request.auth.uid || isAdmin());
+      allow create: if canWrite() && isValidReport(reportId);
+      allow list, update, delete: if isAdmin();
+    }
+
+    // ---------- Notices from the admin (shown in the Activity tab) ----------
+    // type 'warning' or 'removed'. The student can only mark them as read.
+    match /notices/{noticeId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, delete: if isAdmin();
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+    }
+
+    // ---------- Students removed by the admin ----------
+    // doc id = the removed student's uid; they may check their own
+    match /bannedUsers/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
     }
   }
 }

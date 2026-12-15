@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/post_details_controller.dart';
 import '../../models/comment_model.dart';
 import '../../models/post_model.dart';
+import '../../models/report_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/error_text.dart';
@@ -12,6 +13,7 @@ import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
 import '../widgets/post_card.dart';
 import '../widgets/vote_bar.dart';
+import '../widgets/report_sheet.dart';
 import 'course_profile_screen.dart';
 import 'teacher_profile_screen.dart';
 
@@ -199,6 +201,11 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
           PostCard(
             post: widget.post,
             isMine: widget.post.userId == widget.user.id,
+            onReport: () => reportContent(
+              context,
+              widget.user,
+              ReportTarget.post(widget.post),
+            ),
             onTeacherTap: _openTeacher,
             onCourseTap: _openCourse,
             footer: VoteBar(
@@ -308,6 +315,13 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       isPostAuthor: _controller.isPostAuthor(comment),
       onReply: () => _reply(comment),
       onDelete: mine ? () => _delete(comment) : null,
+      onReport: mine
+          ? null
+          : () => reportContent(
+              context,
+              widget.user,
+              ReportTarget.comment(widget.post.id, comment),
+            ),
       votes: _controller.votesOf(comment),
       onVote: (value) => _voteComment(comment, value),
       isSavingVote: _controller.isSavingVote(comment.id),

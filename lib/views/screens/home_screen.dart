@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../models/post_model.dart';
+import '../../models/report_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/error_text.dart';
 import '../widgets/edit_post_dialog.dart';
 import '../widgets/feed_actions.dart';
 import '../widgets/post_card.dart';
+import '../widgets/report_sheet.dart';
 import 'activity_screen.dart';
 import 'course_profile_screen.dart';
 import 'create_post_screen.dart';
@@ -33,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final HomeController _controller;
   StreamSubscription<String>? _notificationSubscription;
   int _currentIndex = 0; // 0 Home, 1 Explore, 2 Post, 3 Activity, 4 Profile
+  int _unreadNotices = 0; // badge on the Activity tab
 
   // Icons for the filter chips (names are in HomeController.filters)
   final List<IconData> _filterIcons = [
@@ -63,6 +66,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _showMessage('Could not load posts. ${errorText(e)}');
     }
 
+    await _loadUnreadNotices();
+
     // Push notifications: shown as a SnackBar while the app is open
     _notificationSubscription = _controller.notificationTexts.listen(
       _showMessage,
@@ -71,6 +76,17 @@ class _HomeScreenState extends State<HomeScreen> {
       await _controller.setupNotifications();
     } catch (e) {
       debugPrint('Notifications not set up: $e'); // the feed still works
+    }
+  }
+
+  // Number on the Activity tab (messages from the admin)
+  Future<void> _loadUnreadNotices() async {
+    try {
+      final count = await _controller.getUnreadNoticeCount();
+      if (!mounted) return;
+      setState(() => _unreadNotices = count);
+    } catch (e) {
+      debugPrint('Unread notices not loaded: $e'); // the badge is optional
     }
   }
 
@@ -518,6 +534,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 isMine: _controller.isMine(posts[i]),
                 onEdit: () => _editPost(posts[i]),
                 onDelete: () => _deletePost(posts[i]),
+                onReport: () => reportContent(
+                  context,
+                  widget.user,
+                  ReportTarget.post(posts[i]),
+                ),
                 onTeacherTap: () => _openTeacher(posts[i]),
                 onCourseTap: () => _openCourse(posts[i]),
                 onTap: () => _openPost(posts[i]),
@@ -549,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ---------------- BOTTOM BAR ----------------
 
-  Widget _navItem(IconData icon, String label, int index) {
+  Widget _navItem(IconData icon, String label, int index, {int badge = 0}) {
     final selected = _currentIndex == index;
     final color = selected ? AppColors.primary : AppColors.textGrey;
 
@@ -564,7 +585,13 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 24, color: color),
+            // red number, e.g. unread admin messages
+            Badge(
+              isLabelVisible: badge > 0,
+              label: Text('$badge'),
+              backgroundColor: AppColors.error,
+              child: Icon(icon, size: 24, color: color),
+            ),
             const SizedBox(height: 2),
             Text(
               label,
@@ -613,7 +640,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Icon(Icons.add, color: Colors.white, size: 26),
                 ),
               ),
-              _navItem(Icons.notifications_outlined, 'Activity', 3),
+              _navItem(
+                Icons.notifications_outlined,
+                'Activity',
+                3,
+                badge: _unreadNotices,
+              ),
               _navItem(Icons.shield_outlined, 'Profile', 4),
             ],
           ),
@@ -643,7 +675,12 @@ class _HomeScreenState extends State<HomeScreen> {
           _refresh(); // so the new post shows up
         },
       ),
-      const ActivityScreen(),
+      ActivityScreen(
+        user: user,
+        onSeen: () {
+          if (mounted) setState(() => _unreadNotices = 0);
+        },
+      ),
       ProfileScreen(user: user),
     ];
 

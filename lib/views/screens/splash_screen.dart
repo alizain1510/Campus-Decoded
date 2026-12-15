@@ -42,7 +42,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (user != null) {
-      Navigator.pushReplacementNamed(context, '/home', arguments: user);
+      Navigator.pushReplacementNamed(
+        context,
+        user.isAdmin ? '/admin' : '/home',
+        arguments: user,
+      );
     } else {
       Navigator.pushReplacementNamed(context, '/login');
     }

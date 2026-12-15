@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/foundation.dart';
 
 import '../models/user_model.dart';
@@ -51,20 +52,55 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  // LOG IN: blocked until the email link has been clicked.
-  // Throws EmailNotVerifiedException in that case.
+  static const removedMessage =
+      'This account was removed by the admin for breaking the community '
+      'rules.';
+
+  // LOG IN: "admin" (or the admin email) opens the Admin Panel, with no
+  // university-email or verification check. Students are blocked until the
+  // email link has been clicked (EmailNotVerifiedException) and when the
+  // admin removed them. The returned user's isAdmin says where to go.
   Future<UserModel> login(String email, String password) async {
     _setLoading(true);
     try {
-      final user = await _authService.signIn(email.trim(), password);
-      if (!user.emailVerified) {
-        await _authService.signOut();
-        throw EmailNotVerifiedException();
+      final typedAdmin = Validators.isAdminUsername(email);
+      final user = await _authService.signIn(
+        typedAdmin ? Validators.adminEmail : email.trim(),
+        password,
+      );
+      if (await _userRepository.isAdmin(user.uid)) {
+        return UserModel.admin(user.uid, user.email ?? '');
       }
-      return await _loadProfile(user.uid, user.displayName, user.email);
+      if (typedAdmin) {
+        await _authService.signOut();
+        throw AppException(
+          'This account is not an admin yet. Add it to "admins" in the '
+          'Firebase console.',
+        );
+      }
+      return await _openStudentAccount(user);
     } finally {
       _setLoading(false);
     }
+  }
+
+  // Checks a signed-in student, then loads their profile
+  Future<UserModel> _openStudentAccount(User user) async {
+    if (!user.emailVerified) {
+      await _authService.signOut();
+      throw EmailNotVerifiedException();
+    }
+    if (await _userRepository.isRemoved(user.uid)) {
+      await _authService.signOut();
+      throw AppException(removedMessage);
+    }
+    final profile = await _loadProfile(user.uid, user.displayName, user.email);
+    try {
+      await _userRepository.markActive(user.uid); // for "active users"
+    } catch (e) {
+      debugPrint('Could not save last active time: $e'); // not important
+    }
+    return profile;
   }
 
   // Sends the verification email again. Firebase only lets a signed-in
@@ -85,15 +121,19 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  // SPLASH: is someone already logged in (and verified)?
+  // SPLASH: is someone already logged in (an admin, or a verified student
+  // who was not removed)? Otherwise null, and Login is shown.
   Future<UserModel?> getLoggedInUser() async {
     final user = await _authService.reloadCurrentUser();
     if (user == null) return null;
-    if (!user.emailVerified) {
-      await _authService.signOut();
-      return null;
+    if (await _userRepository.isAdmin(user.uid)) {
+      return UserModel.admin(user.uid, user.email ?? '');
     }
-    return await _loadProfile(user.uid, user.displayName, user.email);
+    try {
+      return await _openStudentAccount(user);
+    } on AppException {
+      return null; // not verified or removed: already signed out
+    }
   }
 
   // LOG OUT

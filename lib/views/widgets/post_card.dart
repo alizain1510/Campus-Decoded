@@ -7,13 +7,15 @@ import 'tag_chip.dart';
 
 // One post (home feed, teacher / course profiles). Shows ONLY the anonymous ID.
 // If the post belongs to the logged-in user and onEdit / onDelete are given,
-// a menu with Edit / Delete appears.
+// a menu with Edit / Delete appears. On other people's posts the menu
+// has Report instead (when onReport is given).
 // Teacher / course tags appear under the text; tapping one opens its profile.
 class PostCard extends StatelessWidget {
   final PostModel post;
   final bool isMine;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onReport; // other people's posts only
   final VoidCallback? onTeacherTap;
   final VoidCallback? onCourseTap;
   final VoidCallback? onTap; // opens the post's details
@@ -25,6 +27,7 @@ class PostCard extends StatelessWidget {
     this.isMine = false,
     this.onEdit,
     this.onDelete,
+    this.onReport,
     this.onTeacherTap,
     this.onCourseTap,
     this.onTap,
@@ -180,6 +183,33 @@ class PostCard extends StatelessWidget {
                                   'Delete',
                                   style: TextStyle(color: AppColors.error),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else if (!isMine && onReport != null)
+                      PopupMenuButton<String>(
+                        tooltip: 'More',
+                        icon: const Icon(
+                          Icons.more_horiz,
+                          size: 20,
+                          color: AppColors.textGrey,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onSelected: (_) => onReport?.call(),
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'report',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.flag_outlined,
+                                  size: 18,
+                                  color: AppColors.error,
+                                ),
+                                SizedBox(width: 10),
+                                Text('Report'),
                               ],
                             ),
                           ),
