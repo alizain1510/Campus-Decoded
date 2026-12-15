@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/rating_details_model.dart';
 import '../models/review_model.dart';
 import '../models/user_model.dart';
 
 // A student's own star rating (1 to 5) of a teacher or a course section,
-// with an optional written review.
+// with an optional written review and optional answers (strictness,
+// workload, marks, ...).
 // The document id is "<uid>_<teacherId or courseId>", so each student has
 // at most one rating per teacher / course and can change or remove it.
 // Only the uid and the anonymous ID are stored, never the name or email.
@@ -51,17 +53,18 @@ class RatingRepository {
   // ---------------- WRITE ----------------
 
   // Creates my rating, or replaces it if I rated before.
-  // review: '' to give stars only.
+  // review: '' to give stars only; details: only the answered questions.
   Future<void> rateTeacher(
     UserModel user,
     String teacherId,
     int stars,
     String review,
+    RatingDetails details,
   ) async {
     await _myRating(
       user.id,
       teacherId,
-    ).set(_fields(user, stars, review)..['teacherId'] = teacherId);
+    ).set(_fields(user, stars, review, details)..['teacherId'] = teacherId);
   }
 
   // courseId: the course document of one teacher (one section)
@@ -70,15 +73,22 @@ class RatingRepository {
     String courseId,
     int stars,
     String review,
+    RatingDetails details,
   ) async {
     await _myRating(
       user.id,
       courseId,
-    ).set(_fields(user, stars, review)..['courseId'] = courseId);
+    ).set(_fields(user, stars, review, details)..['courseId'] = courseId);
   }
 
-  Map<String, dynamic> _fields(UserModel user, int stars, String review) {
+  Map<String, dynamic> _fields(
+    UserModel user,
+    int stars,
+    String review,
+    RatingDetails details,
+  ) {
     return {
+      ...details.toMap(),
       'userId': user.id,
       'anonymousId': user.anonymousId, // shown on the review, never the name
       'rating': stars,

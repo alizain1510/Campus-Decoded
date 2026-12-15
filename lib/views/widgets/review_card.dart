@@ -141,17 +141,59 @@ class ReviewCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            review.review,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: AppColors.textDark,
+          if (!review.details.isEmpty) ...[
+            const SizedBox(height: 8),
+            _buildAnswerChips(),
+          ],
+          if (review.hasText) ...[
+            const SizedBox(height: 6),
+            Text(
+              review.review,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: AppColors.textDark,
+              ),
             ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  // e.g. [Strictness: Strict] [Workload: Heavy] [Marks: 80-89]
+  Widget _buildAnswerChips() {
+    final details = review.details;
+    final kind = review.kind;
+    final texts = [
+      for (final factor in kind.factors)
+        if (details.levels[factor.key] case final level?)
+          '${factor.title}: ${factor.labelOf(level)}',
+      if (details.marks != null) 'Marks: ${details.marks}',
+      if (details.recommend != null) kind.recommendChip(details.recommend!),
+    ];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final text in texts)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.tagBackground,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textMedium,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

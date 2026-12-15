@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/course_model.dart';
 import '../models/post_model.dart';
+import '../models/rating_details_model.dart';
 import '../models/review_model.dart';
 import '../models/teacher_model.dart';
 import '../models/user_model.dart';
@@ -77,8 +78,11 @@ class TeacherProfileController extends ChangeNotifier {
   // The star values, e.g. [5.0, 4.0, 4.5]
   List<double> get ratings => allRatings.map((r) => r.rating).toList();
 
-  // Only the ratings that have written text, newest first
+  // The ratings with text or answers (not stars only), newest first
   List<ReviewModel> get reviews => ReviewModel.writtenReviews(allRatings);
+
+  // Every student's extra answers (strictness, workload, marks, ...)
+  List<RatingDetails> get details => allRatings.map((r) => r.details).toList();
 
   int? get myStars => myReview?.stars;
 
@@ -109,7 +113,11 @@ class TeacherProfileController extends ChangeNotifier {
 
   // stars null removes my rating (and review). Reloads the page so the
   // average, the breakdown and the reviews are up to date.
-  Future<void> saveMyRating(int? stars, String review) async {
+  Future<void> saveMyRating(
+    int? stars,
+    String review,
+    RatingDetails details,
+  ) async {
     isSavingRating = true;
     notifyListeners();
     try {
@@ -117,7 +125,7 @@ class TeacherProfileController extends ChangeNotifier {
       if (stars == null) {
         await repository.deleteMyRating(user.id, teacherId);
       } else {
-        await repository.rateTeacher(user, teacherId, stars, review);
+        await repository.rateTeacher(user, teacherId, stars, review, details);
       }
       await load();
     } finally {

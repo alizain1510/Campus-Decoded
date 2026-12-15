@@ -4,6 +4,7 @@ import 'package:campus_decoded/models/comment_model.dart';
 import 'package:campus_decoded/models/course_group_model.dart';
 import 'package:campus_decoded/models/course_model.dart';
 import 'package:campus_decoded/models/post_tag_model.dart';
+import 'package:campus_decoded/models/rating_details_model.dart';
 import 'package:campus_decoded/models/review_model.dart';
 import 'package:campus_decoded/models/teacher_model.dart';
 import 'package:campus_decoded/models/vote_model.dart';
@@ -13,6 +14,7 @@ import 'package:campus_decoded/views/widgets/comment_tile.dart';
 import 'package:campus_decoded/views/widgets/feed_actions.dart';
 import 'package:campus_decoded/views/widgets/profile_action_bar.dart';
 import 'package:campus_decoded/views/widgets/rating_sheet.dart';
+import 'package:campus_decoded/views/widgets/rating_factors_card.dart';
 import 'package:campus_decoded/views/widgets/reviews_section.dart';
 import 'package:campus_decoded/views/widgets/tag_chip.dart';
 import 'package:campus_decoded/views/widgets/vote_bar.dart';
@@ -415,6 +417,7 @@ void main() {
                   isScrollControlled: true,
                   builder: (_) => RatingSheet(
                     title: 'Rate',
+                    kind: RatingKind.teacher,
                     pickLabel: 'Which teacher?',
                     targets: targets,
                   ),
@@ -444,6 +447,13 @@ void main() {
       expect(find.text('Very good'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), '  Clear lectures.  ');
       await tester.pump();
+      await tester.ensureVisible(find.text('Very strict'));
+      await tester.tap(find.text('Very strict'));
+      await tester.ensureVisible(find.text('80-89'));
+      await tester.tap(find.text('80-89'));
+      await tester.ensureVisible(find.text('Yes'));
+      await tester.tap(find.text('Yes'));
+      await tester.pump();
       await tester.ensureVisible(save);
       await tester.pumpAndSettle();
       await tester.tap(save);
@@ -453,6 +463,9 @@ void main() {
       expect(saved?.targetId, 't1');
       expect(saved?.stars, 4);
       expect(saved?.review, 'Clear lectures.'); // trimmed
+      expect(saved?.details.levels, {'strictness': 5});
+      expect(saved?.details.marks, '80-89');
+      expect(saved?.details.recommend, isTrue);
     });
 
     testWidgets('a course with several teachers asks which one first', (
@@ -610,6 +623,124 @@ void main() {
       expect(find.text('You'), findsOneWidget); // my own review
       expect(find.text('Explains every topic with examples.'), findsOneWidget);
       expect(tester.takeException(), isNull); // no overflow error
+    });
+  });
+
+  group('Rating answers', () {
+    const answers = [
+      RatingDetails(
+        levels: {'strictness': 4, 'workload': 5},
+        marks: '80-89',
+        recommend: true,
+      ),
+      RatingDetails(levels: {'strictness': 3}, marks: '70-79'),
+      RatingDetails(marks: '80-89', recommend: false),
+      RatingDetails(), // stars only
+    ];
+
+    test('averages only count the students who answered', () {
+      expect(averageLevel(answers, 'strictness'), 3.5);
+      expect(averageLevel(answers, 'workload'), 5);
+      expect(averageLevel(answers, 'clarity'), isNull);
+      expect(mostCommonMarks(answers), '80-89');
+      expect(marksAnswerCount(answers), 3);
+      expect(recommendPercent(answers), 50);
+      expect(recommendPercent(const [RatingDetails()]), isNull);
+    });
+
+    test('answers are read back from a Firestore map', () {
+      final details = RatingDetails.fromMap({
+        'rating': 4,
+        'strictness': 4,
+        'workload': 9, // out of range: skipped
+        'marks': '80-89',
+        'recommend': true,
+      });
+      expect(details.levels, {'strictness': 4});
+      expect(details.toMap(), {
+        'strictness': 4,
+        'marks': '80-89',
+        'recommend': true,
+      });
+      expect(RatingDetails.fromMap({'marks': 'A+'}).isEmpty, isTrue);
+    });
+
+    test('a review with answers but no text is listed', () {
+      final list = ReviewModel.writtenReviews([
+        ReviewModel(id: 'a', userId: 'u', rating: 4),
+        ReviewModel(
+          id: 'b',
+          userId: 'u',
+          rating: 4,
+          teacherId: 't1',
+          details: const RatingDetails(marks: '90+'),
+        ),
+      ]);
+      expect(list.map((r) => r.id), ['b']);
+    });
+
+    testWidgets('summary and answer chips fit on 360px with big text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 900),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    const RatingFactorsCard(
+                      kind: RatingKind.teacher,
+                      details: answers,
+                    ),
+                    ReviewsSection(
+                      reviews: [
+                        ReviewModel(
+                          id: 'b',
+                          userId: 'u',
+                          anonymousId: 'Student-b',
+                          rating: 4,
+                          teacherId: 't1',
+                          details: answers.first,
+                        ),
+                      ],
+                      userId: 'me',
+                      emptyText: '',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('What students say'), findsOneWidget);
+      expect(find.text('Strict · 3.5'), findsOneWidget); // 3.5 rounds to 4
+      expect(find.text('Would take again'), findsWidgets);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Strictness: Strict'), findsOneWidget);
+      expect(find.text('Marks: 80-89'), findsOneWidget);
+      expect(tester.takeException(), isNull); // no overflow error
+    });
+
+    testWidgets('no summary card before anyone answers', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RatingFactorsCard(
+            kind: RatingKind.course,
+            details: [RatingDetails()],
+          ),
+        ),
+      );
+      expect(find.text('What students say'), findsNothing);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/course_group_model.dart';
 import '../models/course_model.dart';
 import '../models/post_model.dart';
+import '../models/rating_details_model.dart';
 import '../models/review_model.dart';
 import '../models/user_model.dart';
 import '../repositories/explore_repository.dart';
@@ -101,8 +102,11 @@ class CourseProfileController extends ChangeNotifier {
   // Every star value of every section
   List<double> get ratings => allRatings.map((r) => r.rating).toList();
 
-  // Only the ratings that have written text, newest first
+  // The ratings with text or answers (not stars only), newest first
   List<ReviewModel> get reviews => ReviewModel.writtenReviews(allRatings);
+
+  // Every student's extra answers (strictness, workload, marks, ...)
+  List<RatingDetails> get details => allRatings.map((r) => r.details).toList();
 
   // The teacher a review is about, e.g. "Dr. Ali Khan" (shown on the card)
   String teacherNameOf(ReviewModel review) {
@@ -145,7 +149,12 @@ class CourseProfileController extends ChangeNotifier {
 
   // courseId: the section (one teacher's course document) I am rating.
   // stars null removes my rating (and review). Reloads the page afterwards.
-  Future<void> saveMyRating(String courseId, int? stars, String review) async {
+  Future<void> saveMyRating(
+    String courseId,
+    int? stars,
+    String review,
+    RatingDetails details,
+  ) async {
     isSavingRating = true;
     notifyListeners();
     try {
@@ -153,7 +162,7 @@ class CourseProfileController extends ChangeNotifier {
       if (stars == null) {
         await repository.deleteMyRating(user.id, courseId);
       } else {
-        await repository.rateCourse(user, courseId, stars, review);
+        await repository.rateCourse(user, courseId, stars, review, details);
       }
       await load();
     } finally {

@@ -4,6 +4,7 @@ import '../../controllers/teacher_profile_controller.dart';
 import '../../models/course_model.dart';
 import '../../models/post_model.dart';
 import '../../models/post_tag_model.dart';
+import '../../models/rating_details_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
@@ -14,6 +15,7 @@ import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
 import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
+import '../widgets/rating_factors_card.dart';
 import '../widgets/rating_sheet.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/segmented_tabs.dart';
@@ -104,12 +106,14 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
       ),
       builder: (_) => RatingSheet(
         title: 'Review ${widget.teacherName}',
+        kind: RatingKind.teacher,
         targets: [
           RatingTarget(
             id: widget.teacherId,
             title: widget.teacherName,
             myRating: _controller.myStars,
             myReview: _controller.myReview?.review ?? '',
+            myDetails: _controller.myReview?.details ?? const RatingDetails(),
           ),
         ],
       ),
@@ -117,7 +121,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     if (result == null || !mounted) return; // sheet closed
 
     try {
-      await _controller.saveMyRating(result.stars, result.review);
+      await _controller.saveMyRating(
+        result.stars,
+        result.review,
+        result.details,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -183,6 +191,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _buildProfileCard(teacher),
+          RatingFactorsCard(
+            kind: RatingKind.teacher,
+            details: _controller.details,
+          ),
           const SizedBox(height: 20),
           _buildCoursesHeader(),
           if (_controller.courses.isEmpty)
@@ -209,7 +221,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               reviews: _controller.reviews,
               userId: widget.user.id,
               emptyText:
-                  'No written reviews of ${teacher.name} yet. Tap '
+                  'No reviews of ${teacher.name} yet. Tap '
                   '"Review" below to rate and review anonymously.',
             )
           else

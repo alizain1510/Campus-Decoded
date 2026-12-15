@@ -12,8 +12,22 @@ service cloud.firestore {
     function isValidVote() {
       return request.resource.data.value in ['agree', 'disagree'];
     }
+    // Optional 1 to 5 answer, e.g. strictness or workload
+    function isLevelOk(d, key) {
+      return !(key in d) || (d[key] is int && d[key] >= 1 && d[key] <= 5);
+    }
+    // Optional extra answers saved with a rating
+    function areAnswersOk(d) {
+      return isLevelOk(d, 'strictness') && isLevelOk(d, 'clarity')
+        && isLevelOk(d, 'workload') && isLevelOk(d, 'complexity')
+        && (!('marks' in d)
+            || d.marks in ['90+', '80-89', '70-79', '60-69', '50-59', 'Under 50'])
+        && (!('recommend' in d) || d.recommend is bool);
+    }
     // One rating per student per teacher or course, 1 to 5 stars, with an
-    // optional written review (at most 1000 characters).
+    // optional written review (at most 1000 characters) and optional answers
+    // (teacher: strictness, clarity, workload; course: complexity, workload;
+    // both: marks, recommend).
     // The doc id must be "<my uid>_<teacherId or courseId>", the anonymousId
     // must be my own and updatedAt must be the server time.
     function isValidRating(ratingId) {
@@ -24,11 +38,14 @@ service cloud.firestore {
         && d.updatedAt == request.time
         && d.rating is number && d.rating >= 1 && d.rating <= 5
         && (!('review' in d) || (d.review is string && d.review.size() <= 1000))
+        && areAnswersOk(d)
         && ((d.keys().hasAll(base.concat(['teacherId']))
-             && d.keys().hasOnly(base.concat(['teacherId', 'review']))
+             && d.keys().hasOnly(base.concat(['teacherId', 'review',
+                   'strictness', 'clarity', 'workload', 'marks', 'recommend']))
              && ratingId == request.auth.uid + '_' + d.teacherId)
          || (d.keys().hasAll(base.concat(['courseId']))
-             && d.keys().hasOnly(base.concat(['courseId', 'review']))
+             && d.keys().hasOnly(base.concat(['courseId', 'review',
+                   'complexity', 'workload', 'marks', 'recommend']))
              && ratingId == request.auth.uid + '_' + d.courseId));
     }
 

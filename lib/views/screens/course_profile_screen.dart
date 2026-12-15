@@ -5,6 +5,7 @@ import '../../models/course_group_model.dart';
 import '../../models/course_model.dart';
 import '../../models/post_model.dart';
 import '../../models/post_tag_model.dart';
+import '../../models/rating_details_model.dart';
 import '../../models/teacher_model.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_colors.dart';
@@ -15,6 +16,7 @@ import '../widgets/error_retry.dart';
 import '../widgets/page_app_bar.dart';
 import '../widgets/profile_action_bar.dart';
 import '../widgets/rating_breakdown.dart';
+import '../widgets/rating_factors_card.dart';
 import '../widgets/rating_sheet.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/segmented_tabs.dart';
@@ -108,6 +110,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
       ),
       builder: (_) => RatingSheet(
         title: 'Review ${widget.courseName}',
+        kind: RatingKind.course,
         pickLabel: 'Which teacher did you take it with?',
         targets: [
           for (final offering in offerings)
@@ -117,6 +120,9 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
               subtitle: offering.typeLabel,
               myRating: _controller.myReviewOf(offering.id)?.stars,
               myReview: _controller.myReviewOf(offering.id)?.review ?? '',
+              myDetails:
+                  _controller.myReviewOf(offering.id)?.details ??
+                  const RatingDetails(),
             ),
         ],
       ),
@@ -128,6 +134,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
         result.targetId,
         result.stars,
         result.review,
+        result.details,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -194,6 +201,10 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
           _buildContextRow(course),
           const SizedBox(height: 12),
           _buildMainCard(course),
+          RatingFactorsCard(
+            kind: RatingKind.course,
+            details: _controller.details,
+          ),
           const SizedBox(height: 20),
           _buildInstructorsHeader(course),
           for (final offering in course.offerings)
@@ -214,7 +225,7 @@ class _CourseProfileScreenState extends State<CourseProfileScreen> {
               reviews: _controller.reviews,
               userId: widget.user.id,
               emptyText:
-                  'No written reviews of ${course.name} yet. Tap '
+                  'No reviews of ${course.name} yet. Tap '
                   '"Review" below to rate and review anonymously.',
               // which teacher's section the review is about
               chipOf: _controller.teacherNameOf,
