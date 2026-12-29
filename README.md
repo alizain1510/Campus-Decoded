@@ -42,6 +42,26 @@ in one place.
   dismiss the report.
 - **Removed students:** view and restore them.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/home.png" alt="Home feed with anonymous student posts" width="200"><br><b>Campus feed</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/explore.png" alt="Search and list of teachers and courses" width="200"><br><b>Explore</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/teacher_profile.png" alt="Teacher profile with ratings and averages" width="200"><br><b>Teacher profile</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/course_profile.png" alt="Course profile with ratings and instructors" width="200"><br><b>Course profile</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/rate.png" alt="Rating form with stars and optional questions" width="200"><br><b>Rate and review</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/ask.png" alt="Form for posting under an anonymous ID" width="200"><br><b>Ask anonymously</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/report.png" alt="List of reasons for reporting a post" width="200"><br><b>Report a post</b></td>
+    <td align="center" width="25%"><img src="docs/screenshots/admin.png" alt="Admin overview with student, post and report counts" width="200"><br><b>Admin panel</b></td>
+  </tr>
+</table>
+
+The app is still being tested, so many of the ratings shown are sample data. Some
+names and IDs are hidden for privacy.
+
 ## Built with
 
 | Part | Technology |
