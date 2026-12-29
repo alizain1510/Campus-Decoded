@@ -47,5 +47,8 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Local backup zips (git history replaces them)
-lib_backup_*.zip
+# Local-only files, not part of the app
+/*.zip
+/design/
+/campus_decoded_handoff/
+/screenshots/
