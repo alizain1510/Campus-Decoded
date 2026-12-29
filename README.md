@@ -88,8 +88,8 @@ You need the [Flutter SDK](https://docs.flutter.dev/get-started/install) with
 Dart 3.13.5 or newer, and an Android phone or emulator.
 
 ```bash
-git clone <repository-url>
-cd campus_decoded
+git clone https://github.com/alizain1510/Campus-Decoded.git
+cd Campus-Decoded
 flutter pub get
 flutter run
 ```
